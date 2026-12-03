@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 public class Gh335Test {
 
 	public static Validator<NestedObject> nestedValidator = ValidatorBuilder.<NestedObject>of() //
-		.constraintOnCondition((nested, constraintGroup) -> nested.bool(),
+		.constraintOnCondition((nested, constraintGroup) -> Boolean.TRUE.equals(nested.bool()),
 				c -> c.constraint(NestedObject::field, "field", Constraint::notNull)) //
 		.failFast(true) //
 		.build();
