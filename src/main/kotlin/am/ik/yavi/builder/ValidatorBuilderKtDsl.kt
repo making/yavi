@@ -924,7 +924,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @return the underlying [ValidatorBuilder]
 	 * @since 0.9.0
 	 */
-	infix fun <L : Collection<E>, E : Any> KProperty1<T, L?>.forEach(validator: Validator<E>) =
+	infix fun <L : Collection<E?>, E : Any> KProperty1<T, L?>.forEach(validator: Validator<E>) =
 		validatorBuilder.forEach<L, E>(this, this.name, validator)
 
 	/**
@@ -942,7 +942,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @return the underlying [ValidatorBuilder]
 	 * @since 0.9.0
 	 */
-	infix fun <L : Collection<E>, E : Any> KProperty1<T, L?>.forEach(block: ValidatorBuilderKt<E>.() -> Unit) =
+	infix fun <L : Collection<E?>, E : Any> KProperty1<T, L?>.forEach(block: ValidatorBuilderKt<E>.() -> Unit) =
 		validatorBuilder.forEach<L, E>(
 			this,
 			this.name
@@ -964,7 +964,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @return the underlying [ValidatorBuilder]
 	 * @since 0.9.0
 	 */
-	infix fun <L : Collection<E>, E : Any> KProperty1<T, L?>.forEachIfPresent(validator: Validator<E>) =
+	infix fun <L : Collection<E?>, E : Any> KProperty1<T, L?>.forEachIfPresent(validator: Validator<E>) =
 		validatorBuilder.forEachIfPresent<L, E>(this, this.name, validator)
 
 	/**
@@ -983,7 +983,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @return the underlying [ValidatorBuilder]
 	 * @since 0.9.0
 	 */
-	infix fun <L : Collection<E>, E : Any> KProperty1<T, L?>.forEachIfPresent(block: ValidatorBuilderKt<E>.() -> Unit) =
+	infix fun <L : Collection<E?>, E : Any> KProperty1<T, L?>.forEachIfPresent(block: ValidatorBuilderKt<E>.() -> Unit) =
 		validatorBuilder.forEachIfPresent<L, E>(this, this.name) {
 			ValidatorBuilderKt(it as ValidatorBuilder<E>).apply(
 				block
