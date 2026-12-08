@@ -33,6 +33,7 @@ YAVI has the following features:
 * Lots of powerful built-in constraints
 * Validation for groups and conditional validation
 * Combination of validation results and validators that incorporate the concept of functional programming
+* An explicit JPMS module (`am.ik.yavi`) that requires no other module at run time and can be linked into a minimal runtime image with `jlink`
 
 See [the reference documentation](https://yavi.ik.am) for details.
 
