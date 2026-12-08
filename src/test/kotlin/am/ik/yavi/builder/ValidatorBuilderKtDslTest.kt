@@ -37,7 +37,7 @@ data class DemoZonedDateTime(val x: ZonedDateTime?)
 data class DemoOffsetDateTime(val x: OffsetDateTime?)
 data class DemoInstant(val x: Instant?)
 data class DemoCollection(val x: Collection<String>?)
-data class DemoMap(val x: Map<String, String?>?)
+data class DemoMap(val x: Map<String?, String?>?)
 data class DemoArray(val x: Array<String?>?)
 data class DemoBooleanArray(val x: BooleanArray?)
 data class DemoCharArray(val x: CharArray?)
@@ -51,7 +51,7 @@ data class DemoNested(val x: DemoString)
 data class DemoNestedIfPresent(val x: DemoString?)
 data class DemoForEachCollection(val x: Collection<DemoString?>)
 data class DemoForEachIfPresentCollection(val x: Collection<DemoString?>?)
-data class DemoForEachMap(val x: Map<String, DemoString>)
+data class DemoForEachMap(val x: Map<String?, DemoString?>)
 data class DemoForEachIfPresentMap(val x: Map<String, DemoString?>?)
 data class DemoForEachArray(val x: Array<DemoString>)
 data class DemoForEachIfPresentArray(val x: Array<DemoString?>?)
@@ -574,11 +574,11 @@ class ValidatorBuilderKtDslTest {
 			DemoMap::x { greaterThan(1).lessThan(3) }
 		}
 
-		var demo = DemoMap(mapOf("1" to "a", "2" to "a"))
+		var demo = DemoMap(mapOf<String?, String?>("1" to "a", "2" to "a"))
 		var violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isTrue()
 
-		demo = DemoMap(mapOf("1" to "a", "2" to "b", "3" to "c"))
+		demo = DemoMap(mapOf<String?, String?>("1" to "a", "2" to "b", "3" to "c"))
 		violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isFalse()
 		Assertions.assertThat(violations.size).isEqualTo(1)
@@ -587,7 +587,11 @@ class ValidatorBuilderKtDslTest {
 			.isEqualTo("""The size of "x" must be less than 3. The given size is 3""")
 		Assertions.assertThat(violation.messageKey()).isEqualTo("container.lessThan")
 
-		demo = DemoMap(mapOf("1" to "a", "2" to null))
+		demo = DemoMap(mapOf<String?, String?>("1" to "a", "2" to null))
+		violations = validator.validate(demo)
+		Assertions.assertThat(violations.isValid).isTrue()
+
+		demo = DemoMap(mapOf<String?, String?>(null to "a", "1" to "b"))
 		violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isTrue()
 	}
@@ -1093,11 +1097,11 @@ class ValidatorBuilderKtDslTest {
 			}
 		}
 
-		var demo = DemoForEachMap(mapOf("a" to DemoString("foo")))
+		var demo = DemoForEachMap(mapOf<String?, DemoString?>("a" to DemoString("foo")))
 		var violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isTrue()
 
-		demo = DemoForEachMap(mapOf("a" to DemoString("foofoo")))
+		demo = DemoForEachMap(mapOf<String?, DemoString?>("a" to DemoString("foofoo")))
 		violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isFalse()
 		Assertions.assertThat(violations.size).isEqualTo(1)
@@ -1105,6 +1109,10 @@ class ValidatorBuilderKtDslTest {
 		Assertions.assertThat(violation.message())
 			.isEqualTo("""The size of "x[0].x" must be less than 5. The given size is 6""")
 		Assertions.assertThat(violation.messageKey()).isEqualTo("container.lessThan")
+
+		demo = DemoForEachMap(mapOf<String?, DemoString?>(null to DemoString("foo")))
+		violations = validator.validate(demo)
+		Assertions.assertThat(violations.isValid).isTrue()
 	}
 
 	@Test
@@ -1147,11 +1155,11 @@ class ValidatorBuilderKtDslTest {
 			DemoForEachMap::x forEach demoStringValidator
 		}
 
-		var demo = DemoForEachMap(mapOf("a" to DemoString("foo")))
+		var demo = DemoForEachMap(mapOf<String?, DemoString?>("a" to DemoString("foo")))
 		var violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isTrue()
 
-		demo = DemoForEachMap(mapOf("a" to DemoString("foofoo")))
+		demo = DemoForEachMap(mapOf<String?, DemoString?>("a" to DemoString("foofoo")))
 		violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isFalse()
 		Assertions.assertThat(violations.size).isEqualTo(1)

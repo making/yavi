@@ -18,21 +18,21 @@ class MapConstraintTest {
 
 	@Test
 	void containsKey() {
-		Predicate<Map<String, ? extends String>> predicate = retrievePredicate(c -> c.containsKey("foo"));
+		Predicate<Map<? extends String, ? extends String>> predicate = retrievePredicate(c -> c.containsKey("foo"));
 		assertThat(predicate.test(Collections.singletonMap("foo", "bar"))).isTrue();
 		assertThat(predicate.test(Collections.singletonMap("bar", "baz"))).isFalse();
 	}
 
 	@Test
 	void containsValue() {
-		Predicate<Map<String, ? extends String>> predicate = retrievePredicate(c -> c.containsValue("bar"));
+		Predicate<Map<? extends String, ? extends String>> predicate = retrievePredicate(c -> c.containsValue("bar"));
 		assertThat(predicate.test(Collections.singletonMap("foo", "bar"))).isTrue();
 		assertThat(predicate.test(Collections.singletonMap("foo", "baz"))).isFalse();
 	}
 
 	@Test
 	void fixedSize() {
-		Predicate<Map<String, ? extends String>> predicate = retrievePredicate(c -> c.fixedSize(2));
+		Predicate<Map<? extends String, ? extends String>> predicate = retrievePredicate(c -> c.fixedSize(2));
 		assertThat(predicate.test(Collections.singletonMap("foo", "bar"))).isFalse();
 		assertThat(predicate.test(new HashMap<String, String>() {
 			{
@@ -51,7 +51,7 @@ class MapConstraintTest {
 
 	@Test
 	void greaterThan() {
-		Predicate<Map<String, ? extends String>> predicate = retrievePredicate(c -> c.greaterThan(2));
+		Predicate<Map<? extends String, ? extends String>> predicate = retrievePredicate(c -> c.greaterThan(2));
 		assertThat(predicate.test(new HashMap<String, String>() {
 			{
 				put("a", "b");
@@ -69,7 +69,7 @@ class MapConstraintTest {
 
 	@Test
 	void greaterThanOrEqual() {
-		Predicate<Map<String, ? extends String>> predicate = retrievePredicate(c -> c.greaterThanOrEqual(2));
+		Predicate<Map<? extends String, ? extends String>> predicate = retrievePredicate(c -> c.greaterThanOrEqual(2));
 		assertThat(predicate.test(Collections.singletonMap("foo", "bar"))).isFalse();
 		assertThat(predicate.test(new HashMap<String, String>() {
 			{
@@ -88,7 +88,7 @@ class MapConstraintTest {
 
 	@Test
 	void lessThan() {
-		Predicate<Map<String, ? extends String>> predicate = retrievePredicate(c -> c.lessThan(2));
+		Predicate<Map<? extends String, ? extends String>> predicate = retrievePredicate(c -> c.lessThan(2));
 		assertThat(predicate.test(Collections.singletonMap("foo", "bar"))).isTrue();
 		assertThat(predicate.test(new HashMap<String, String>() {
 			{
@@ -100,7 +100,7 @@ class MapConstraintTest {
 
 	@Test
 	void lessThanOrEqual() {
-		Predicate<Map<String, ? extends String>> predicate = retrievePredicate(c -> c.lessThanOrEqual(2));
+		Predicate<Map<? extends String, ? extends String>> predicate = retrievePredicate(c -> c.lessThanOrEqual(2));
 		assertThat(predicate.test(Collections.singletonMap("foo", "bar"))).isTrue();
 		assertThat(predicate.test(new HashMap<String, String>() {
 			{
@@ -119,12 +119,12 @@ class MapConstraintTest {
 
 	@Test
 	void notEmpty() {
-		Predicate<Map<String, ? extends String>> predicate = retrievePredicate(c -> c.notEmpty());
+		Predicate<Map<? extends String, ? extends String>> predicate = retrievePredicate(c -> c.notEmpty());
 		assertThat(predicate.test(Collections.singletonMap("foo", "bar"))).isTrue();
 		assertThat(predicate.test(Collections.emptyMap())).isFalse();
 	}
 
-	private static Predicate<Map<String, ? extends String>> retrievePredicate(
+	private static Predicate<Map<? extends String, ? extends String>> retrievePredicate(
 			Function<MapConstraint<Map<String, String>, String, String>, MapConstraint<Map<String, String>, String, String>> constraint) {
 		return constraint.apply(new MapConstraint<>()).predicates().peekFirst().predicate();
 	}

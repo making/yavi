@@ -51,9 +51,10 @@ that name their type arguments as before keep compiling.
 
 ## The predicates of `MapConstraint` and `ObjectArrayConstraint`
 
-`forEach` and `forEachIfPresent` accept a map with `null` values and an object array with
-`null` elements. `MapConstraint` now constrains `Map<K, ? extends @Nullable V>` and
-`ObjectArrayConstraint` constrains `@Nullable E[]`, instead of `Map<K, V>` and `E[]`.
+`forEach` and `forEachIfPresent` accept a map with `null` keys and values and an object
+array with `null` elements. `MapConstraint` now constrains
+`Map<? extends @Nullable K, ? extends @Nullable V>` and `ObjectArrayConstraint`
+constrains `@Nullable E[]`, instead of `Map<K, V>` and `E[]`.
 
 ### Who is affected
 
@@ -73,14 +74,17 @@ Predicate<Map<String, String>> predicate = constraint.predicates().peekFirst().p
 Predicate<String[]> arrayPredicate = arrayConstraint.predicates().peekFirst().predicate();
 
 // after
-Predicate<Map<String, ? extends @Nullable String>> predicate = constraint.predicates().peekFirst().predicate();
+Predicate<Map<? extends String, ? extends String>> predicate = constraint.predicates().peekFirst().predicate();
 Predicate<@Nullable String[]> arrayPredicate = arrayConstraint.predicates().peekFirst().predicate();
 ```
 
 The constraints themselves, such as `notEmpty()` and `containsValue(...)`, are used as
 before.
 
-### Related pull request
+### Related pull requests
 
 [#615](https://github.com/making/yavi/pull/615) makes `forEach` accept a map with `null`
 values and an object array with `null` elements.
+
+[#617](https://github.com/making/yavi/pull/617) makes `forEach` accept a map with `null`
+keys.

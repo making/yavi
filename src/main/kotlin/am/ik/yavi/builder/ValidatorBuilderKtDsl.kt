@@ -1006,7 +1006,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("forEachMapMap")
-	infix fun <K : Any, V : Any> KProperty1<T, Map<K, V?>?>.forEach(validator: Validator<V>) =
+	infix fun <K : Any, V : Any> KProperty1<T, Map<out K?, V?>?>.forEach(validator: Validator<V>) =
 		validatorBuilder.forEach<K, V>(this, this.name, validator)
 
 	/**
@@ -1025,7 +1025,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("forEachMapMap")
-	infix fun <K : Any, V : Any> KProperty1<T, Map<K, V?>?>.forEach(block: ValidatorBuilderKt<V>.() -> Unit) =
+	infix fun <K : Any, V : Any> KProperty1<T, Map<out K?, V?>?>.forEach(block: ValidatorBuilderKt<V>.() -> Unit) =
 		validatorBuilder.forEach<K, V>(
 			this,
 			this.name
@@ -1048,7 +1048,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("forEachIfPresentMap")
-	infix fun <K : Any, V : Any> KProperty1<T, Map<K, V?>?>.forEachIfPresent(validator: Validator<V>) =
+	infix fun <K : Any, V : Any> KProperty1<T, Map<out K?, V?>?>.forEachIfPresent(validator: Validator<V>) =
 		validatorBuilder.forEachIfPresent<K, V>(this, this.name, validator)
 
 	/**
@@ -1068,7 +1068,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("forEachIfPresentMap")
-	infix fun <K : Any, V : Any> KProperty1<T, Map<K, V?>?>.forEachIfPresent(block: ValidatorBuilderKt<V>.() -> Unit) =
+	infix fun <K : Any, V : Any> KProperty1<T, Map<out K?, V?>?>.forEachIfPresent(block: ValidatorBuilderKt<V>.() -> Unit) =
 		validatorBuilder.forEachIfPresent<K, V>(this, this.name) {
 			ValidatorBuilderKt(it as ValidatorBuilder<V>).apply(
 				block
@@ -1216,7 +1216,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTMap")
-	operator fun <K : Any, V : Any> KProperty1<T, Map<K, V?>?>.invoke(block: MapConstraint<T, K, V>.() -> Unit) =
+	operator fun <K : Any, V : Any> KProperty1<T, Map<out K?, V?>?>.invoke(block: MapConstraint<T, K, V>.() -> Unit) =
 		validatorBuilder.constraint(this, this.name) { it.apply(block) }
 
 	/**
@@ -1237,7 +1237,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTMap")
-	operator fun <K : Any, V : Any> KProperty1<T, Map<K, V?>?>.invoke(
+	operator fun <K : Any, V : Any> KProperty1<T, Map<out K?, V?>?>.invoke(
 		name: String,
 		block: MapConstraint<T, K, V>.() -> Unit
 	) =
