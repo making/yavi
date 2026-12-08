@@ -42,4 +42,4 @@ ValueValidator<Map<String, ? extends @Nullable BigDecimal>, Map<String, BigDecim
 
 ### 関連するプルリクエスト
 
-[#613](https://github.com/making/yavi/pull/613) が `forEach` で `null` 要素を含むコレクションを受け付けるようにし、[#615](https://github.com/making/yavi/pull/615)、[#617](https://github.com/making/yavi/pull/617)、[#619](https://github.com/making/yavi/pull/619) が `null` の要素や値をコンテナの制約に広げました。この変更は、lift した、または組み立てたコレクション・マップのバリデータにも同じ対応をします。
+[#620](https://github.com/making/yavi/pull/620) が、lift した、または組み立てたコレクション・マップのバリデータで `null` の要素や値を受け付けるようにします。[#613](https://github.com/making/yavi/pull/613) が `forEach` で `null` 要素を含むコレクションを受け付けるようにし、[#615](https://github.com/making/yavi/pull/615)、[#617](https://github.com/making/yavi/pull/617)、[#619](https://github.com/making/yavi/pull/619) が `null` の要素や値をコンテナの制約に広げました。

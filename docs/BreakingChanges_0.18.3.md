@@ -54,9 +54,10 @@ Calls that validate a container in place, such as
 
 ### Related pull requests
 
+[#620](https://github.com/making/yavi/pull/620) makes the lifted and built collection
+and map validators accept `null` elements and values.
 [#613](https://github.com/making/yavi/pull/613) makes `forEach` accept a collection with
 `null` elements, and [#615](https://github.com/making/yavi/pull/615),
 [#617](https://github.com/making/yavi/pull/617) and
 [#619](https://github.com/making/yavi/pull/619) extend the null elements and values to
-the container constraints. This change does the same for the lifted and built
-collection and map validators.
+the container constraints.
