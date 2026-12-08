@@ -1216,7 +1216,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTMap")
-	operator fun <K : Any, V : Any> KProperty1<T, Map<K, V>?>.invoke(block: MapConstraint<T, K, V>.() -> Unit) =
+	operator fun <K : Any, V : Any> KProperty1<T, Map<K, V?>?>.invoke(block: MapConstraint<T, K, V>.() -> Unit) =
 		validatorBuilder.constraint(this, this.name) { it.apply(block) }
 
 	/**
@@ -1237,7 +1237,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTMap")
-	operator fun <K : Any, V : Any> KProperty1<T, Map<K, V>?>.invoke(
+	operator fun <K : Any, V : Any> KProperty1<T, Map<K, V?>?>.invoke(
 		name: String,
 		block: MapConstraint<T, K, V>.() -> Unit
 	) =
@@ -1258,7 +1258,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTArray")
-	operator fun <E : Any> KProperty1<T, Array<E>?>.invoke(block: ObjectArrayConstraint<T, E>.() -> Unit) =
+	operator fun <E : Any> KProperty1<T, Array<out E?>?>.invoke(block: ObjectArrayConstraint<T, E>.() -> Unit) =
 		validatorBuilder.constraint(this, this.name) { it.apply(block) }
 
 	/**
@@ -1279,7 +1279,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTArray")
-	operator fun <E : Any> KProperty1<T, Array<E>?>.invoke(
+	operator fun <E : Any> KProperty1<T, Array<out E?>?>.invoke(
 		name: String,
 		block: ObjectArrayConstraint<T, E>.() -> Unit
 	) =

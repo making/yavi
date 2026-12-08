@@ -37,8 +37,8 @@ data class DemoZonedDateTime(val x: ZonedDateTime?)
 data class DemoOffsetDateTime(val x: OffsetDateTime?)
 data class DemoInstant(val x: Instant?)
 data class DemoCollection(val x: Collection<String>?)
-data class DemoMap(val x: Map<String, String>?)
-data class DemoArray(val x: Array<String>?)
+data class DemoMap(val x: Map<String, String?>?)
+data class DemoArray(val x: Array<String?>?)
 data class DemoBooleanArray(val x: BooleanArray?)
 data class DemoCharArray(val x: CharArray?)
 data class DemoByteArray(val x: ByteArray?)
@@ -586,6 +586,10 @@ class ValidatorBuilderKtDslTest {
 		Assertions.assertThat(violation.message())
 			.isEqualTo("""The size of "x" must be less than 3. The given size is 3""")
 		Assertions.assertThat(violation.messageKey()).isEqualTo("container.lessThan")
+
+		demo = DemoMap(mapOf("1" to "a", "2" to null))
+		violations = validator.validate(demo)
+		Assertions.assertThat(violations.isValid).isTrue()
 	}
 
 	@Test
@@ -594,11 +598,11 @@ class ValidatorBuilderKtDslTest {
 			DemoArray::x { greaterThan(1).lessThan(3) }
 		}
 
-		var demo = DemoArray(arrayOf("a", "b"))
+		var demo = DemoArray(arrayOf<String?>("a", "b"))
 		var violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isTrue()
 
-		demo = DemoArray(arrayOf("a", "b", "c"))
+		demo = DemoArray(arrayOf<String?>("a", "b", "c"))
 		violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isFalse()
 		Assertions.assertThat(violations.size).isEqualTo(1)
@@ -606,6 +610,10 @@ class ValidatorBuilderKtDslTest {
 		Assertions.assertThat(violation.message())
 			.isEqualTo("""The size of "x" must be less than 3. The given size is 3""")
 		Assertions.assertThat(violation.messageKey()).isEqualTo("container.lessThan")
+
+		demo = DemoArray(arrayOf<String?>("a", null))
+		violations = validator.validate(demo)
+		Assertions.assertThat(violations.isValid).isTrue()
 	}
 
 	@Test
