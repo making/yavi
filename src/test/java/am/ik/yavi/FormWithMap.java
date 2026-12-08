@@ -9,13 +9,13 @@ import java.util.Map;
 
 public class FormWithMap {
 
-	private final @Nullable Map<String, Address> addresses;
+	private final @Nullable Map<String, @Nullable Address> addresses;
 
-	public FormWithMap(@Nullable Map<String, Address> addresses) {
+	public FormWithMap(@Nullable Map<String, @Nullable Address> addresses) {
 		this.addresses = addresses;
 	}
 
-	public @Nullable Map<String, Address> getAddresses() {
+	public @Nullable Map<String, @Nullable Address> getAddresses() {
 		return addresses;
 	}
 

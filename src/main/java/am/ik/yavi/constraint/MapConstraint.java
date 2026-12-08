@@ -7,6 +7,8 @@ package am.ik.yavi.constraint;
 import java.util.Map;
 import java.util.function.ToIntFunction;
 
+import org.jspecify.annotations.Nullable;
+
 import static am.ik.yavi.core.NullAs.VALID;
 import static am.ik.yavi.core.ViolationMessage.Default.MAP_CONTAINS_KEY;
 import static am.ik.yavi.core.ViolationMessage.Default.MAP_CONTAINS_VALUE;
@@ -28,7 +30,8 @@ import am.ik.yavi.core.ConstraintPredicate;
  * @param <V> the value type of the map
  * @since 0.0.1
  */
-public class MapConstraint<T, K, V> extends ContainerConstraintBase<T, Map<K, V>, MapConstraint<T, K, V>> {
+public class MapConstraint<T, K, V>
+		extends ContainerConstraintBase<T, Map<K, ? extends @Nullable V>, MapConstraint<T, K, V>> {
 
 	/**
 	 * Creates a new constraint without any predicate.
@@ -75,7 +78,7 @@ public class MapConstraint<T, K, V> extends ContainerConstraintBase<T, Map<K, V>
 	}
 
 	@Override
-	protected ToIntFunction<Map<K, V>> size() {
+	protected ToIntFunction<Map<K, ? extends @Nullable V>> size() {
 		return Map::size;
 	}
 
