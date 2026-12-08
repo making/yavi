@@ -1925,8 +1925,8 @@ public class ValidatorBuilder<T> {
 	 * Adds a validator for each value of a map property.
 	 *
 	 * <p>
-	 * Only the map values are validated; keys are ignored. In all other respects this
-	 * behaves like {@link #forEach(ToCollection, String, Validator)}.
+	 * Only the map values are validated; keys are ignored and may be {@code null}. In all
+	 * other respects this behaves like {@link #forEach(ToCollection, String, Validator)}.
 	 * @param <K> the key type of the map
 	 * @param <V> the value type of the map
 	 * @param toMap function that extracts the map from the target object
@@ -2452,7 +2452,7 @@ public class ValidatorBuilder<T> {
 
 	private <K, V> ToCollection<T, Collection<? extends @Nullable V>, V> toMapToCollection(ToMap<T, K, V> toMap) {
 		return t -> {
-			Map<K, ? extends @Nullable V> map = toMap.apply(t);
+			Map<? extends @Nullable K, ? extends @Nullable V> map = toMap.apply(t);
 			if (map == null) {
 				return null;
 			}
@@ -2694,17 +2694,23 @@ public class ValidatorBuilder<T> {
 	/**
 	 * Extracts a map property from a target object.
 	 *
+	 * <p>
+	 * The map may contain {@code null} keys and values.
+	 *
 	 * @param <T> the type of the target object
 	 * @param <K> the key type of the map
 	 * @param <V> the value type of the map
 	 * @since 0.1.0
 	 */
-	public interface ToMap<T, K, V> extends Function<T, @Nullable Map<K, ? extends @Nullable V>> {
+	public interface ToMap<T, K, V> extends Function<T, @Nullable Map<? extends @Nullable K, ? extends @Nullable V>> {
 
 	}
 
 	/**
 	 * Extracts an object array property from a target object.
+	 *
+	 * <p>
+	 * The array may contain {@code null} elements.
 	 *
 	 * @param <T> the type of the target object
 	 * @param <E> the element type of the array

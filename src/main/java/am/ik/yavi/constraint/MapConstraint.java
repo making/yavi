@@ -31,7 +31,7 @@ import am.ik.yavi.core.ConstraintPredicate;
  * @since 0.0.1
  */
 public class MapConstraint<T, K, V>
-		extends ContainerConstraintBase<T, Map<K, ? extends @Nullable V>, MapConstraint<T, K, V>> {
+		extends ContainerConstraintBase<T, Map<? extends @Nullable K, ? extends @Nullable V>, MapConstraint<T, K, V>> {
 
 	/**
 	 * Creates a new constraint without any predicate.
@@ -78,7 +78,7 @@ public class MapConstraint<T, K, V>
 	}
 
 	@Override
-	protected ToIntFunction<Map<K, ? extends @Nullable V>> size() {
+	protected ToIntFunction<Map<? extends @Nullable K, ? extends @Nullable V>> size() {
 		return Map::size;
 	}
 
