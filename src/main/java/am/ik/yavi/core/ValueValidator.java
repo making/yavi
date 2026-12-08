@@ -1162,12 +1162,14 @@ public interface ValueValidator<T, X extends @Nullable Object> {
 	 * factory. The violations of an element are located under its index ({@code [0]},
 	 * {@code [0].name}) and the violations of all failing elements are accumulated. The
 	 * elements may be of a subtype of {@code T}, as for every {@code lift*} method: a
-	 * validator of {@code Object} lifted to a list validates a {@code List<String>}.
+	 * validator of {@code Object} lifted to a list validates a {@code List<String>}. The
+	 * elements may be {@code null}; the validator is applied to them as to a null input.
 	 * @param factory supplier of the collection that receives the validated values
 	 * @param <C> the type of the resulting collection
 	 * @return a value validator for iterables
 	 */
-	default <C extends Collection<X>> ValueValidator<Iterable<? extends T>, C> liftCollection(Supplier<C> factory) {
+	default <C extends Collection<X>> ValueValidator<Iterable<? extends @Nullable T>, C> liftCollection(
+			Supplier<C> factory) {
 		return ValueValidator.liftCollection(this, factory);
 	}
 
@@ -1181,7 +1183,8 @@ public interface ValueValidator<T, X extends @Nullable Object> {
 	 *
 	 * <p>
 	 * The elements may be of a subtype of {@code T}, so the rows of a CSV file are
-	 * validated as they are:
+	 * validated as they are. They may also be {@code null}; the validator is applied to
+	 * them as to a null input.
 	 *
 	 * <pre>{@code
 	 * ValueValidator<Map<String, ?>, Member> rowValidator = memberValidator.readingParameters();
@@ -1190,7 +1193,7 @@ public interface ValueValidator<T, X extends @Nullable Object> {
 	 * }</pre>
 	 * @return a value validator for iterables
 	 */
-	default ValueValidator<Iterable<? extends T>, List<X>> liftList() {
+	default ValueValidator<Iterable<? extends @Nullable T>, List<X>> liftList() {
 		return ValueValidator.liftList(this);
 	}
 
@@ -1236,7 +1239,7 @@ public interface ValueValidator<T, X extends @Nullable Object> {
 	 * @throws IllegalArgumentException if the pattern matches the empty string
 	 * @since 0.18.0
 	 */
-	default ValueValidator<Iterable<? extends T>, List<X>> liftList(Pattern separator) {
+	default ValueValidator<Iterable<? extends @Nullable T>, List<X>> liftList(Pattern separator) {
 		if (separator.matcher("").matches()) {
 			throw new IllegalArgumentException("The separator '" + separator.pattern() + "' matches the empty string.");
 		}
@@ -1254,7 +1257,7 @@ public interface ValueValidator<T, X extends @Nullable Object> {
 	 * [0]}, {@code [0].name}) and the violations of all failing elements are accumulated.
 	 * @return a value validator for iterables
 	 */
-	default ValueValidator<Iterable<? extends T>, Set<X>> liftSet() {
+	default ValueValidator<Iterable<? extends @Nullable T>, Set<X>> liftSet() {
 		return ValueValidator.liftSet(this);
 	}
 
@@ -1263,12 +1266,13 @@ public interface ValueValidator<T, X extends @Nullable Object> {
 	 * and collects the validated values into a {@link Map} with the same keys in
 	 * iteration order. The violations of a value are located under its key and the
 	 * violations of all failing values are accumulated. A {@code null} map validates
-	 * successfully with an empty map. The values may be of a subtype of {@code T}. The
-	 * map itself is constrained with {@code Yavi._map(valueValidator, constraints)}.
+	 * successfully with an empty map. The values may be of a subtype of {@code T} and may
+	 * be {@code null}; the validator is applied to them as to a null input. The map
+	 * itself is constrained with {@code Yavi._map(valueValidator, constraints)}.
 	 * @return a value validator for maps
 	 * @since 0.18.0
 	 */
-	default ValueValidator<Map<String, ? extends T>, Map<String, X>> liftMap() {
+	default ValueValidator<Map<String, ? extends @Nullable T>, Map<String, X>> liftMap() {
 		return described((values, locale, constraintContext) -> {
 			final Map<String, X> results = new LinkedHashMap<>();
 			final List<ConstraintViolation> violations = new ArrayList<>();
@@ -1311,7 +1315,7 @@ public interface ValueValidator<T, X extends @Nullable Object> {
 	 * @return a value validator for iterables
 	 * @since 0.8.1
 	 */
-	static <A1, R extends @Nullable Object, C extends Collection<R>> ValueValidator<Iterable<? extends A1>, C> liftCollection(
+	static <A1, R extends @Nullable Object, C extends Collection<R>> ValueValidator<Iterable<? extends @Nullable A1>, C> liftCollection(
 			ValueValidator<? super A1, ? extends R> validator, Supplier<C> factory) {
 		return described(
 				(values, locale, constraintContext) -> Validated.traverseIndexed(values,
@@ -1331,7 +1335,7 @@ public interface ValueValidator<T, X extends @Nullable Object> {
 	 * @return a value validator for iterables
 	 * @since 0.8.1
 	 */
-	static <A1, R extends @Nullable Object> ValueValidator<Iterable<? extends A1>, List<R>> liftList(
+	static <A1, R extends @Nullable Object> ValueValidator<Iterable<? extends @Nullable A1>, List<R>> liftList(
 			ValueValidator<? super A1, ? extends R> validator) {
 		return ValueValidator.liftCollection(validator, ArrayList::new);
 
@@ -1349,7 +1353,7 @@ public interface ValueValidator<T, X extends @Nullable Object> {
 	 * @return a value validator for iterables
 	 * @since 0.8.1
 	 */
-	static <A1, R extends @Nullable Object> ValueValidator<Iterable<? extends A1>, Set<R>> liftSet(
+	static <A1, R extends @Nullable Object> ValueValidator<Iterable<? extends @Nullable A1>, Set<R>> liftSet(
 			ValueValidator<? super A1, ? extends R> validator) {
 		// Since Index is attached to the name of ConstraintViolation,
 		// we need a consistent order. This is why we use LinkedHashSet.

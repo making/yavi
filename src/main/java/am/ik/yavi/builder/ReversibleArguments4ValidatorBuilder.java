@@ -1688,7 +1688,7 @@ public sealed class ReversibleArguments4ValidatorBuilder<A1, A2, A3, A4, R1 exte
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> ReversibleArguments5ValidatorBuilder.Added<A1, A2, A3, A4, Map<String, ? extends V>, R1, R2, R3, R4, Map<String, T>> _map(
+	public <V, T extends @Nullable Object> ReversibleArguments5ValidatorBuilder.Added<A1, A2, A3, A4, Map<String, ? extends @Nullable V>, R1, R2, R3, R4, Map<String, T>> _map(
 			String name, ReversibleValueValidator<V, T> valueValidator) {
 		return new ReversibleArguments5ValidatorBuilder.Added<>(this.d1, this.d2, this.d3, this.d4,
 				ReversibleArgumentDefinition.map(name, valueValidator, ContainerConstraints.none()));
@@ -1714,7 +1714,7 @@ public sealed class ReversibleArguments4ValidatorBuilder<A1, A2, A3, A4, R1 exte
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> ReversibleArguments5ValidatorBuilder.Added<A1, A2, A3, A4, Map<String, ? extends V>, R1, R2, R3, R4, Map<String, T>> _map(
+	public <V, T extends @Nullable Object> ReversibleArguments5ValidatorBuilder.Added<A1, A2, A3, A4, Map<String, ? extends @Nullable V>, R1, R2, R3, R4, Map<String, T>> _map(
 			String name, ReversibleValueValidator<V, T> valueValidator,
 			Function<MapConstraint<Arguments1<Map<String, T>>, String, T>, MapConstraint<Arguments1<Map<String, T>>, String, T>> constraints) {
 		return new ReversibleArguments5ValidatorBuilder.Added<>(this.d1, this.d2, this.d3, this.d4,
@@ -1770,7 +1770,7 @@ public sealed class ReversibleArguments4ValidatorBuilder<A1, A2, A3, A4, R1 exte
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> ReversibleArguments5ValidatorBuilder.Rest<A1, A2, A3, A4, Map<String, ? extends V>, R1, R2, R3, R4, Map<String, T>> _rest(
+	public <V, T extends @Nullable Object> ReversibleArguments5ValidatorBuilder.Rest<A1, A2, A3, A4, Map<String, ? extends @Nullable V>, R1, R2, R3, R4, Map<String, T>> _rest(
 			ReversibleValueValidator<V, T> valueValidator) {
 		return new ReversibleArguments5ValidatorBuilder.Rest<>(new ReversibleArguments5ValidatorBuilder<>(this.d1,
 				this.d2, this.d3, this.d4, ReversibleArgumentDefinition.rest(valueValidator)));
@@ -2610,10 +2610,11 @@ public sealed class ReversibleArguments4ValidatorBuilder<A1, A2, A3, A4, R1 exte
 	 * @since 0.18.0
 	 */
 	public static final class KeyedList<A1, A2, A3, E, R1 extends @Nullable Object, R2 extends @Nullable Object, R3 extends @Nullable Object, T extends @Nullable Object>
-			extends Added<A1, A2, A3, List<? extends E>, R1, R2, R3, List<T>> {
+			extends Added<A1, A2, A3, List<? extends @Nullable E>, R1, R2, R3, List<T>> {
 
 		KeyedList(ReversibleArgumentDefinition<A1, R1> d1, ReversibleArgumentDefinition<A2, R2> d2,
-				ReversibleArgumentDefinition<A3, R3> d3, ReversibleArgumentDefinition<List<? extends E>, List<T>> d4) {
+				ReversibleArgumentDefinition<A3, R3> d3,
+				ReversibleArgumentDefinition<List<? extends @Nullable E>, List<T>> d4) {
 			super(d1, d2, d3, d4);
 		}
 
@@ -2647,7 +2648,7 @@ public sealed class ReversibleArguments4ValidatorBuilder<A1, A2, A3, A4, R1 exte
 		 * @throws IllegalArgumentException if the separator is empty
 		 * @since 0.18.0
 		 */
-		public Added<A1, A2, A3, List<? extends E>, R1, R2, R3, List<T>> splitBy(String separator) {
+		public Added<A1, A2, A3, List<? extends @Nullable E>, R1, R2, R3, List<T>> splitBy(String separator) {
 			return this.splitBy(Pattern.compile(Pattern.quote(separator)), separator);
 		}
 
@@ -2693,7 +2694,8 @@ public sealed class ReversibleArguments4ValidatorBuilder<A1, A2, A3, A4, R1 exte
 		 * where it was joined
 		 * @since 0.18.0
 		 */
-		public Added<A1, A2, A3, List<? extends E>, R1, R2, R3, List<T>> splitBy(Pattern separator, String delimiter) {
+		public Added<A1, A2, A3, List<? extends @Nullable E>, R1, R2, R3, List<T>> splitBy(Pattern separator,
+				String delimiter) {
 			return new Added<>(this.d1, this.d2, this.d3, this.d4.separatedBy(separator, delimiter));
 		}
 

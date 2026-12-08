@@ -281,7 +281,7 @@ record ArgumentDefinition<A, R extends @Nullable Object> (@Nullable String name,
 	 * Returns the definition of a list whose elements are validated one by one and whose
 	 * constraints are checked on the validated elements, only when all of them are valid.
 	 */
-	static <E, R extends @Nullable Object> ArgumentDefinition<List<? extends E>, List<R>> list(String name,
+	static <E, R extends @Nullable Object> ArgumentDefinition<List<? extends @Nullable E>, List<R>> list(String name,
 			ValueValidator<E, R> elementValidator, ContainerConstraints<List<R>> constraints) {
 		return list(name, elementValidator, constraints, null);
 	}
@@ -292,13 +292,13 @@ record ArgumentDefinition<A, R extends @Nullable Object> (@Nullable String name,
 	 * {@link ValueValidator#liftList(Pattern)} states. A typed list is validated as
 	 * before: it holds the elements already.
 	 */
-	private static <E, R extends @Nullable Object> ArgumentDefinition<List<? extends E>, List<R>> list(String name,
-			ValueValidator<E, R> elementValidator, ContainerConstraints<List<R>> constraints,
+	private static <E, R extends @Nullable Object> ArgumentDefinition<List<? extends @Nullable E>, List<R>> list(
+			String name, ValueValidator<E, R> elementValidator, ContainerConstraints<List<R>> constraints,
 			@Nullable Pattern separator) {
 		final ValueDescription description = new ValueDescription.Elements(elementValidator.description(),
 				constraints.descriptions(), separator == null ? null : separator.pattern());
-		final ValueValidator<List<? extends E>, List<R>> elements = elements(elementValidator)::validate;
-		final ValueValidator<Iterable<? extends E>, List<R>> separated = separator == null ? null
+		final ValueValidator<List<? extends @Nullable E>, List<R>> elements = elements(elementValidator)::validate;
+		final ValueValidator<Iterable<? extends @Nullable E>, List<R>> separated = separator == null ? null
 				: elementValidator.liftList(separator);
 		return new ArgumentDefinition<>(name, nested(name, constraints.constrain(elements), description),
 				reader -> nested(name,
@@ -323,9 +323,9 @@ record ArgumentDefinition<A, R extends @Nullable Object> (@Nullable String name,
 	 * Returns the definition of a map whose values are validated one by one and whose
 	 * constraints are checked on the validated values, only when all of them are valid.
 	 */
-	static <V, R extends @Nullable Object> ArgumentDefinition<Map<String, ? extends V>, Map<String, R>> map(String name,
-			ValueValidator<V, R> valueValidator, ContainerConstraints<Map<String, R>> constraints) {
-		final ValueValidator<Map<String, ? extends V>, Map<String, R>> lifted = valueValidator.liftMap();
+	static <V, R extends @Nullable Object> ArgumentDefinition<Map<String, ? extends @Nullable V>, Map<String, R>> map(
+			String name, ValueValidator<V, R> valueValidator, ContainerConstraints<Map<String, R>> constraints) {
+		final ValueValidator<Map<String, ? extends @Nullable V>, Map<String, R>> lifted = valueValidator.liftMap();
 		final ValueDescription description = new ValueDescription.Entries(valueValidator.description(),
 				constraints.descriptions());
 		return new ArgumentDefinition<>(name, nested(name, constraints.constrain(lifted), description),
@@ -359,9 +359,9 @@ record ArgumentDefinition<A, R extends @Nullable Object> (@Nullable String name,
 	 * Returns the definition of an argument that reads the keys of the map that no other
 	 * argument reads. The violations of a value are located under its key.
 	 */
-	static <V, R extends @Nullable Object> ArgumentDefinition<Map<String, ? extends V>, Map<String, R>> rest(
+	static <V, R extends @Nullable Object> ArgumentDefinition<Map<String, ? extends @Nullable V>, Map<String, R>> rest(
 			ValueValidator<V, R> valueValidator) {
-		final ValueValidator<Map<String, ? extends V>, Map<String, R>> lifted = valueValidator.liftMap();
+		final ValueValidator<Map<String, ? extends @Nullable V>, Map<String, R>> lifted = valueValidator.liftMap();
 		return new ArgumentDefinition<>(null, lifted, reader -> lifted.readingWith(reader), Source.REST, true);
 	}
 
@@ -523,7 +523,7 @@ record ArgumentDefinition<A, R extends @Nullable Object> (@Nullable String name,
 	 * locates its violations under the index of the element: {@code street} is reported
 	 * as {@code [0].street} and an empty name as {@code [0]}.
 	 */
-	private static <E, R extends @Nullable Object> ValueValidator<Iterable<? extends E>, List<R>> elements(
+	private static <E, R extends @Nullable Object> ValueValidator<Iterable<? extends @Nullable E>, List<R>> elements(
 			ValueValidator<E, R> elementValidator) {
 		return (values, locale, constraintContext) -> Validated.traverseIndexed(values,
 				(value, index) -> elementValidator.validate(value, locale, constraintContext).prefixed(index));

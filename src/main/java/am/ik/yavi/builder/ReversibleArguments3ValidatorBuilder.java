@@ -1651,7 +1651,7 @@ public sealed class ReversibleArguments3ValidatorBuilder<A1, A2, A3, R1 extends 
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> ReversibleArguments4ValidatorBuilder.Added<A1, A2, A3, Map<String, ? extends V>, R1, R2, R3, Map<String, T>> _map(
+	public <V, T extends @Nullable Object> ReversibleArguments4ValidatorBuilder.Added<A1, A2, A3, Map<String, ? extends @Nullable V>, R1, R2, R3, Map<String, T>> _map(
 			String name, ReversibleValueValidator<V, T> valueValidator) {
 		return new ReversibleArguments4ValidatorBuilder.Added<>(this.d1, this.d2, this.d3,
 				ReversibleArgumentDefinition.map(name, valueValidator, ContainerConstraints.none()));
@@ -1677,7 +1677,7 @@ public sealed class ReversibleArguments3ValidatorBuilder<A1, A2, A3, R1 extends 
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> ReversibleArguments4ValidatorBuilder.Added<A1, A2, A3, Map<String, ? extends V>, R1, R2, R3, Map<String, T>> _map(
+	public <V, T extends @Nullable Object> ReversibleArguments4ValidatorBuilder.Added<A1, A2, A3, Map<String, ? extends @Nullable V>, R1, R2, R3, Map<String, T>> _map(
 			String name, ReversibleValueValidator<V, T> valueValidator,
 			Function<MapConstraint<Arguments1<Map<String, T>>, String, T>, MapConstraint<Arguments1<Map<String, T>>, String, T>> constraints) {
 		return new ReversibleArguments4ValidatorBuilder.Added<>(this.d1, this.d2, this.d3,
@@ -1733,7 +1733,7 @@ public sealed class ReversibleArguments3ValidatorBuilder<A1, A2, A3, R1 extends 
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> ReversibleArguments4ValidatorBuilder.Rest<A1, A2, A3, Map<String, ? extends V>, R1, R2, R3, Map<String, T>> _rest(
+	public <V, T extends @Nullable Object> ReversibleArguments4ValidatorBuilder.Rest<A1, A2, A3, Map<String, ? extends @Nullable V>, R1, R2, R3, Map<String, T>> _rest(
 			ReversibleValueValidator<V, T> valueValidator) {
 		return new ReversibleArguments4ValidatorBuilder.Rest<>(new ReversibleArguments4ValidatorBuilder<>(this.d1,
 				this.d2, this.d3, ReversibleArgumentDefinition.rest(valueValidator)));
@@ -2549,10 +2549,10 @@ public sealed class ReversibleArguments3ValidatorBuilder<A1, A2, A3, R1 extends 
 	 * @since 0.18.0
 	 */
 	public static final class KeyedList<A1, A2, E, R1 extends @Nullable Object, R2 extends @Nullable Object, T extends @Nullable Object>
-			extends Added<A1, A2, List<? extends E>, R1, R2, List<T>> {
+			extends Added<A1, A2, List<? extends @Nullable E>, R1, R2, List<T>> {
 
 		KeyedList(ReversibleArgumentDefinition<A1, R1> d1, ReversibleArgumentDefinition<A2, R2> d2,
-				ReversibleArgumentDefinition<List<? extends E>, List<T>> d3) {
+				ReversibleArgumentDefinition<List<? extends @Nullable E>, List<T>> d3) {
 			super(d1, d2, d3);
 		}
 
@@ -2584,7 +2584,7 @@ public sealed class ReversibleArguments3ValidatorBuilder<A1, A2, A3, R1 extends 
 		 * @throws IllegalArgumentException if the separator is empty
 		 * @since 0.18.0
 		 */
-		public Added<A1, A2, List<? extends E>, R1, R2, List<T>> splitBy(String separator) {
+		public Added<A1, A2, List<? extends @Nullable E>, R1, R2, List<T>> splitBy(String separator) {
 			return this.splitBy(Pattern.compile(Pattern.quote(separator)), separator);
 		}
 
@@ -2630,7 +2630,8 @@ public sealed class ReversibleArguments3ValidatorBuilder<A1, A2, A3, R1 extends 
 		 * where it was joined
 		 * @since 0.18.0
 		 */
-		public Added<A1, A2, List<? extends E>, R1, R2, List<T>> splitBy(Pattern separator, String delimiter) {
+		public Added<A1, A2, List<? extends @Nullable E>, R1, R2, List<T>> splitBy(Pattern separator,
+				String delimiter) {
 			return new Added<>(this.d1, this.d2, this.d3.separatedBy(separator, delimiter));
 		}
 
