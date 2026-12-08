@@ -39,7 +39,7 @@ import static am.ik.yavi.core.ViolationMessage.Default.COLLECTION_UNIQUE_BY;
  * @param <E> the element type of the collection
  * @since 0.0.1
  */
-public class CollectionConstraint<T, L extends Collection<E>, E>
+public class CollectionConstraint<T, L extends Collection<? extends @Nullable E>, E>
 		extends ContainerConstraintBase<T, L, CollectionConstraint<T, L, E>> {
 
 	/**
@@ -93,6 +93,9 @@ public class CollectionConstraint<T, L extends Collection<E>, E>
 	 * default message {@code "{0}" must be unique. {1} is/are duplicated.}, where
 	 * {@code {1}} is the set of duplicated keys.
 	 * </p>
+	 * <p>
+	 * The function is not applied to {@code null} elements, whose key is {@code null}.
+	 * </p>
 	 * @param key the function that returns the key of an element; the key may be
 	 * {@code null}
 	 * @return this constraint
@@ -106,8 +109,9 @@ public class CollectionConstraint<T, L extends Collection<E>, E>
 		this.predicates().add(ConstraintPredicate.withViolatedValue(collection -> {
 			final Set<@Nullable Object> duplicates = new LinkedHashSet<>();
 			final Set<@Nullable Object> keys = new HashSet<>(collection.size());
-			for (E element : collection) {
-				final Object k = key.apply(element);
+			for (@Nullable
+			E element : collection) {
+				final Object k = (element == null) ? null : key.apply(element);
 				if (!keys.add(k)) {
 					duplicates.add(k);
 				}
