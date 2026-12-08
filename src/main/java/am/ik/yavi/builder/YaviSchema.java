@@ -1651,8 +1651,8 @@ public final class YaviSchema
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <T extends @Nullable Object> Arguments1ValidatorBuilder.Modifiable<Map<String, Object>, T> _embedded(
-			ValueValidator<? super Map<String, Object>, T> validator) {
+	public <T extends @Nullable Object> Arguments1ValidatorBuilder.Modifiable<Map<String, ? extends @Nullable Object>, T> _embedded(
+			ValueValidator<? super Map<String, ? extends @Nullable Object>, T> validator) {
 		return new Arguments1ValidatorBuilder.Modifiable<>(ArgumentDefinition.embedded(validator));
 	}
 

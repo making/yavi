@@ -104,16 +104,16 @@ class ObjectInputValidatorTest {
 
 		MAP {
 			@Override
-			<X> Validated<X> validate(ValueValidator<Map<String, Object>, X> validator,
-					@Nullable Map<String, Object> input) {
+			<X> Validated<X> validate(ValueValidator<Map<String, ? extends @Nullable Object>, X> validator,
+					@Nullable Map<String, ? extends @Nullable Object> input) {
 				return validator.validate(input);
 			}
 		},
 		// the same input as the tree model of Jackson, which is read without a copy
 		JSON_NODE {
 			@Override
-			<X> Validated<X> validate(ValueValidator<Map<String, Object>, X> validator,
-					@Nullable Map<String, Object> input) {
+			<X> Validated<X> validate(ValueValidator<Map<String, ? extends @Nullable Object>, X> validator,
+					@Nullable Map<String, ? extends @Nullable Object> input) {
 				return validator.readingWith(JsonNodeReader.INSTANCE).validate(jsonMapper.valueToTree(input));
 			}
 		},
@@ -122,8 +122,8 @@ class ObjectInputValidatorTest {
 		// the reader is compiled only by a JDK that has the model
 		JDK_JSON {
 			@Override
-			<X> Validated<X> validate(ValueValidator<Map<String, Object>, X> validator,
-					@Nullable Map<String, Object> input) {
+			<X> Validated<X> validate(ValueValidator<Map<String, ? extends @Nullable Object>, X> validator,
+					@Nullable Map<String, ? extends @Nullable Object> input) {
 				assumeTrue(hasJdkJson(), "jdk.incubator.json is a module of JDK 28 or later");
 				return validator.readingWith(jdkJsonReader())
 					.validate(parseJdkJson(jsonMapper.writeValueAsString(input)));
@@ -132,8 +132,8 @@ class ObjectInputValidatorTest {
 		// the same input as the tree model of tiny-json, parsed from its JSON text
 		TINY_JSON {
 			@Override
-			<X> Validated<X> validate(ValueValidator<Map<String, Object>, X> validator,
-					@Nullable Map<String, Object> input) {
+			<X> Validated<X> validate(ValueValidator<Map<String, ? extends @Nullable Object>, X> validator,
+					@Nullable Map<String, ? extends @Nullable Object> input) {
 				return validator.readingWith(TinyJsonReader.INSTANCE)
 					.validate(Json.parse(jsonMapper.writeValueAsString(input)));
 			}
@@ -142,16 +142,16 @@ class ObjectInputValidatorTest {
 		// coerced only where another type is expected
 		STRINGS {
 			@Override
-			<X> Validated<X> validate(ValueValidator<Map<String, Object>, X> validator,
-					@Nullable Map<String, Object> input) {
+			<X> Validated<X> validate(ValueValidator<Map<String, ? extends @Nullable Object>, X> validator,
+					@Nullable Map<String, ? extends @Nullable Object> input) {
 				return validator.readingWith(InputReader.ofJdkTypes().coercingStrings()).validate(strings(input));
 			}
 		},
 		// the same strings as flat parameters, whose keys are the paths of the scalars
 		PARAMETERS {
 			@Override
-			<X> Validated<X> validate(ValueValidator<Map<String, Object>, X> validator,
-					@Nullable Map<String, Object> input) {
+			<X> Validated<X> validate(ValueValidator<Map<String, ? extends @Nullable Object>, X> validator,
+					@Nullable Map<String, ? extends @Nullable Object> input) {
 				// a map that is null has no parameters to stand for it
 				return validator.readingWith(ParameterTree.reader())
 					.validate(ParameterTree.of(input == null ? Collections.singletonMap("", null)
@@ -159,8 +159,8 @@ class ObjectInputValidatorTest {
 			}
 		};
 
-		abstract <X> Validated<X> validate(ValueValidator<Map<String, Object>, X> validator,
-				@Nullable Map<String, Object> input);
+		abstract <X> Validated<X> validate(ValueValidator<Map<String, ? extends @Nullable Object>, X> validator,
+				@Nullable Map<String, ? extends @Nullable Object> input);
 
 	}
 
@@ -481,7 +481,7 @@ class ObjectInputValidatorTest {
 			._localDate("end", c -> c.notNull())
 			.flatFromMap(DateRange::parse)
 			.rejectingUnknownProperties();
-		final ValueValidator<Map<String, Object>, Booking> validator = Yavi.schema()
+		final ValueValidator<Map<String, ? extends @Nullable Object>, Booking> validator = Yavi.schema()
 			._object("period", rangeValidator)
 			.fromMap(Booking::new);
 		assertThat(model.validate(validator, input("period", map("start", "2026-01-01", "end", "2026-01-31"))).value())
@@ -518,7 +518,7 @@ class ObjectInputValidatorTest {
 			.errors()).extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
 			.containsExactly(tuple("", "dateRange.invalid"));
 		// and so is the violation of a validator that does not pass its locale on
-		final ValueValidator<Map<String, Object>, DateRange> chained = Yavi.schema()
+		final ValueValidator<Map<String, ? extends @Nullable Object>, DateRange> chained = Yavi.schema()
 			._localDate("start", c -> c.notNull())
 			._localDate("end", c -> c.notNull())
 			.fromMap(DateRange::new)
@@ -721,8 +721,8 @@ class ObjectInputValidatorTest {
 
 	@Test
 	void lazyValidatorIsResolvedOnFirstUse() {
-		final List<ValueValidator<Map<String, Object>, Comment>> built = new ArrayList<>();
-		final ValueValidator<Map<String, Object>, Comment> lazy = ValueValidator
+		final List<ValueValidator<Map<String, ? extends @Nullable Object>, Comment>> built = new ArrayList<>();
+		final ValueValidator<Map<String, ? extends @Nullable Object>, Comment> lazy = ValueValidator
 			.lazy(() -> built.isEmpty() ? null : built.get(0));
 		// it is built into other validators and given a reader before it can be resolved
 		final ValueValidator<JsonNode, Optional<Comment>> reading = lazy.optional()
@@ -846,8 +846,8 @@ class ObjectInputValidatorTest {
 			.validated(input("dept_name", "Sales", "dept_code", "S"), input("math", 90))).contains(Map.of("math", 90));
 		// any other validator is embedded as it is and reads the whole map, so the
 		// properties that are read are unknown
-		final ValueValidator<Map<String, Object>, Integer> size = (map, locale, context) -> Validated
-			.successWith(Objects.requireNonNull(map).size());
+		final ValueValidator<Map<String, ? extends @Nullable Object>, Integer> size = (map, locale,
+				context) -> Validated.successWith(Objects.requireNonNull(map).size());
 		final ObjectInputValidator.IgnoringUnknown<List<Object>> sized = Yavi.schema()
 			._string("id")
 			._embedded(size)

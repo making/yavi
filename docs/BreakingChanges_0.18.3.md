@@ -7,6 +7,7 @@ compatibility is kept: code compiled against 0.18.2 keeps running with 0.18.3 un
 recompiled.
 
 * [The input type of a lifted or built collection or map validator](#the-input-type-of-a-lifted-or-built-collection-or-map-validator)
+* [The maps of the untyped input](#the-maps-of-the-untyped-input)
 
 ## The input type of a lifted or built collection or map validator
 
@@ -61,3 +62,39 @@ and map validators accept `null` elements and values.
 [#617](https://github.com/making/yavi/pull/617) and
 [#619](https://github.com/making/yavi/pull/619) extend the null elements and values to
 the container constraints.
+
+## The maps of the untyped input
+
+The validators of an untyped input, `ObjectInputValidator` and
+`DiscriminatedUnionValidator`, read a map whose values may be `null`, as a parsed JSON
+object may have them. Their input type is now `Map<String, ? extends @Nullable Object>`
+instead of `Map<String, Object>`, and an argument added with `_embedded` of the arguments
+builders takes that type. `toMap` and `reverse` return `Map<String, @Nullable Object>`
+instead of `Map<String, Object>`.
+
+### Who is affected
+
+Code that is checked with NullAway or with Kotlin's strict JSpecify mode and that names
+the old type in a variable, parameter or return type:
+
+```java
+ValueValidator<Map<String, Object>, Shape> validator = DiscriminatedUnionValidator.<Shape>of("type");
+Map<String, Object> written = objectValidator.toMap(object);
+ValueValidator<? super Map<String, Object>, User> embedded = userValidator;
+```
+
+Plain javac ignores type-use annotations, so such code compiles unless it is checked.
+
+### Migration
+
+Add `? extends @Nullable` to a map that is read, and `@Nullable` to a map that is
+written, or use `var`.
+
+```java
+ValueValidator<Map<String, ? extends @Nullable Object>, Shape> validator = DiscriminatedUnionValidator.<Shape>of("type");
+Map<String, @Nullable Object> written = objectValidator.toMap(object);
+ValueValidator<? super Map<String, ? extends @Nullable Object>, User> embedded = userValidator;
+```
+
+A map whose values are not null, such as `Map<String, Object>`, is still accepted where a
+map is read, so a call that passes one is not affected.

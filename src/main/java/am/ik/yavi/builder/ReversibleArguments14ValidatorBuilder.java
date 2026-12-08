@@ -1857,8 +1857,8 @@ public sealed class ReversibleArguments14ValidatorBuilder<A1, A2, A3, A4, A5, A6
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <T extends @Nullable Object> ReversibleArguments15ValidatorBuilder.Modifiable<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, Map<String, Object>, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, T> _embedded(
-			ReversibleValueValidator<Map<String, Object>, T> validator) {
+	public <T extends @Nullable Object> ReversibleArguments15ValidatorBuilder.Modifiable<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, Map<String, ? extends @Nullable Object>, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, T> _embedded(
+			ReversibleValueValidator<Map<String, ? extends @Nullable Object>, T> validator) {
 		return new ReversibleArguments15ValidatorBuilder.Modifiable<>(this.d1, this.d2, this.d3, this.d4, this.d5,
 				this.d6, this.d7, this.d8, this.d9, this.d10, this.d11, this.d12, this.d13, this.d14,
 				ReversibleArgumentDefinition.embedded(validator));

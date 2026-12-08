@@ -25,8 +25,8 @@ record Projection<N> (N object, Predicate<String> names) {
 	/**
 	 * Returns a copy of the map with the properties that are shown.
 	 */
-	static Map<String, Object> of(Map<String, Object> map, Predicate<String> names) {
-		final Map<String, Object> shown = new LinkedHashMap<>();
+	static Map<String, @Nullable Object> of(Map<String, ? extends @Nullable Object> map, Predicate<String> names) {
+		final Map<String, @Nullable Object> shown = new LinkedHashMap<>();
 		map.forEach((name, value) -> {
 			if (names.test(name)) {
 				shown.put(name, value);

@@ -28,12 +28,13 @@ import am.ik.yavi.core.ViolationMessage;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Validates a {@code Map<String, Object>} with the validator selected by the value of one
- * of its keys, the discriminator. This is the way to read polymorphic input, for example
- * the subtypes of a sealed interface told apart by a {@code type} key:
+ * Validates a {@code Map<String, Object>} whose values may be {@code null} with the
+ * validator selected by the value of one of its keys, the discriminator. This is the way
+ * to read polymorphic input, for example the subtypes of a sealed interface told apart by
+ * a {@code type} key:
  *
  * <pre>{@code
- * ValueValidator<Map<String, Object>, Shape> shapeValidator = DiscriminatedUnionValidator
+ * ValueValidator<Map<String, ? extends @Nullable Object>, Shape> shapeValidator = DiscriminatedUnionValidator
  *     .<Shape>of("type")
  *     .when("circle", circleValidator)
  *     .when("square", squareValidator);
@@ -85,12 +86,12 @@ import org.jspecify.annotations.Nullable;
  * @since 0.18.0
  * @see ObjectInputValidator
  */
-public sealed class DiscriminatedUnionValidator<X>
-		implements ValueValidator<Map<String, Object>, X>permits DiscriminatedUnionValidator.Reversible {
+public sealed class DiscriminatedUnionValidator<X> implements
+		ValueValidator<Map<String, ? extends @Nullable Object>, X>permits DiscriminatedUnionValidator.Reversible {
 
 	private final String discriminator;
 
-	private final Map<String, ValueValidator<? super Map<String, Object>, ? extends X>> alternatives;
+	private final Map<String, ValueValidator<? super Map<String, ? extends @Nullable Object>, ? extends X>> alternatives;
 
 	/**
 	 * The descriptions of the alternatives that are lazy validators, by their value: a
@@ -140,7 +141,7 @@ public sealed class DiscriminatedUnionValidator<X>
 		 * @return a validator with the alternative
 		 */
 		public DiscriminatedUnionValidator<X> when(String value,
-				ValueValidator<? super Map<String, Object>, ? extends X> validator) {
+				ValueValidator<? super Map<String, ? extends @Nullable Object>, ? extends X> validator) {
 			return new DiscriminatedUnionValidator<>(this.key, Map.of(value, validator), TargetConstraints.empty());
 		}
 
@@ -156,7 +157,7 @@ public sealed class DiscriminatedUnionValidator<X>
 		 * @return a validator with the alternative, which also writes an object back
 		 */
 		public <Y extends X> Reversible<X> when(String value, Class<Y> type,
-				ReversibleValueValidator<Map<String, Object>, Y> validator) {
+				ReversibleValueValidator<Map<String, ? extends @Nullable Object>, Y> validator) {
 			return new Reversible<>(this.key, Map.of(value, validator), TargetConstraints.empty(),
 					List.of(new Alternative<>(value, type, validator)));
 		}
@@ -164,7 +165,7 @@ public sealed class DiscriminatedUnionValidator<X>
 	}
 
 	private DiscriminatedUnionValidator(String discriminator,
-			Map<String, ValueValidator<? super Map<String, Object>, ? extends X>> alternatives,
+			Map<String, ValueValidator<? super Map<String, ? extends @Nullable Object>, ? extends X>> alternatives,
 			TargetConstraints<X> rules) {
 		this.discriminator = discriminator;
 		this.rules = rules;
@@ -194,7 +195,7 @@ public sealed class DiscriminatedUnionValidator<X>
 	 * @throws IllegalArgumentException if an alternative is already defined for the value
 	 */
 	public DiscriminatedUnionValidator<X> when(String value,
-			ValueValidator<? super Map<String, Object>, ? extends X> validator) {
+			ValueValidator<? super Map<String, ? extends @Nullable Object>, ? extends X> validator) {
 		return new DiscriminatedUnionValidator<>(this.discriminator, this.with(value, validator), this.rules);
 	}
 
@@ -203,15 +204,15 @@ public sealed class DiscriminatedUnionValidator<X>
 	 * whose discriminator is its value.
 	 */
 	private record Alternative<Y> (String value, Class<Y> type,
-			ReversibleValueValidator<Map<String, Object>, Y> validator) {
+			ReversibleValueValidator<Map<String, ? extends @Nullable Object>, Y> validator) {
 
-		private Map<String, Object> write(Object object) {
-			final Map<String, Object> map = this.validator.reverse(this.type.cast(object));
+		private Map<String, @Nullable Object> write(Object object) {
+			final Map<String, ? extends @Nullable Object> map = this.validator.reverse(this.type.cast(object));
 			if (map == null) {
 				throw new IllegalArgumentException(
 						"The alternative '" + this.value + "' is not read from a map: it writes null.");
 			}
-			return map;
+			return new LinkedHashMap<>(map);
 		}
 
 	}
@@ -235,7 +236,7 @@ public sealed class DiscriminatedUnionValidator<X>
 	 * @since 0.18.0
 	 */
 	public static final class Reversible<X> extends DiscriminatedUnionValidator<X>
-			implements ReversibleValueValidator<Map<String, Object>, X> {
+			implements ReversibleValueValidator<Map<String, ? extends @Nullable Object>, X> {
 
 		private final List<Alternative<? extends X>> written;
 
@@ -243,7 +244,7 @@ public sealed class DiscriminatedUnionValidator<X>
 		private final PropertyView<X> shown;
 
 		private Reversible(String discriminator,
-				Map<String, ValueValidator<? super Map<String, Object>, ? extends X>> alternatives,
+				Map<String, ValueValidator<? super Map<String, ? extends @Nullable Object>, ? extends X>> alternatives,
 				TargetConstraints<X> rules, List<Alternative<? extends X>> written) {
 			super(discriminator, alternatives, rules);
 			this.written = written;
@@ -263,7 +264,7 @@ public sealed class DiscriminatedUnionValidator<X>
 		 * value
 		 */
 		public <Y extends X> Reversible<X> when(String value, Class<Y> type,
-				ReversibleValueValidator<Map<String, Object>, Y> validator) {
+				ReversibleValueValidator<Map<String, ? extends @Nullable Object>, Y> validator) {
 			final List<Alternative<? extends X>> written = new ArrayList<>(this.written);
 			written.add(new Alternative<>(value, type, validator));
 			return new Reversible<>(this.discriminator(), this.with(value, validator), this.rules(),
@@ -281,7 +282,7 @@ public sealed class DiscriminatedUnionValidator<X>
 		 * @throws IllegalArgumentException if the object is not an instance of the type
 		 * of an alternative
 		 */
-		public Map<String, Object> toMap(X object) {
+		public Map<String, @Nullable Object> toMap(X object) {
 			return this.shown.toMap(object);
 		}
 
@@ -357,15 +358,15 @@ public sealed class DiscriminatedUnionValidator<X>
 		 * of an alternative
 		 */
 		@Override
-		public Map<String, Object> reverse(X object) {
+		public Map<String, @Nullable Object> reverse(X object) {
 			final String discriminator = this.discriminator();
 			for (Alternative<? extends X> alternative : this.written) {
 				if (alternative.type().isInstance(object)) {
-					final Map<String, Object> map = alternative.write(object);
+					final Map<String, @Nullable Object> map = alternative.write(object);
 					if (map.containsKey(discriminator)) {
 						return map;
 					}
-					final Map<String, Object> discriminated = new LinkedHashMap<>();
+					final Map<String, @Nullable Object> discriminated = new LinkedHashMap<>();
 					discriminated.put(discriminator, alternative.value());
 					discriminated.putAll(map);
 					return discriminated;
@@ -399,7 +400,7 @@ public sealed class DiscriminatedUnionValidator<X>
 		return this.discriminator;
 	}
 
-	final Map<String, ValueValidator<? super Map<String, Object>, ? extends X>> alternatives() {
+	final Map<String, ValueValidator<? super Map<String, ? extends @Nullable Object>, ? extends X>> alternatives() {
 		return this.alternatives;
 	}
 
@@ -411,9 +412,9 @@ public sealed class DiscriminatedUnionValidator<X>
 	 * Returns the alternatives with the given one.
 	 * @throws IllegalArgumentException if an alternative is already defined for the value
 	 */
-	final Map<String, ValueValidator<? super Map<String, Object>, ? extends X>> with(String value,
-			ValueValidator<? super Map<String, Object>, ? extends X> validator) {
-		final Map<String, ValueValidator<? super Map<String, Object>, ? extends X>> alternatives = new LinkedHashMap<>(
+	final Map<String, ValueValidator<? super Map<String, ? extends @Nullable Object>, ? extends X>> with(String value,
+			ValueValidator<? super Map<String, ? extends @Nullable Object>, ? extends X> validator) {
+		final Map<String, ValueValidator<? super Map<String, ? extends @Nullable Object>, ? extends X>> alternatives = new LinkedHashMap<>(
 				this.alternatives);
 		if (alternatives.put(value, validator) != null) {
 			throw new IllegalArgumentException("The alternative '" + value + "' is defined twice.");
@@ -465,7 +466,7 @@ public sealed class DiscriminatedUnionValidator<X>
 	}
 
 	@Override
-	public Validated<X> validate(@Nullable Map<String, Object> input, Locale locale,
+	public Validated<X> validate(@Nullable Map<String, ? extends @Nullable Object> input, Locale locale,
 			ConstraintContext constraintContext) {
 		return this.reading.validate(input, locale, constraintContext);
 	}
@@ -546,16 +547,17 @@ public sealed class DiscriminatedUnionValidator<X>
 	 * map without the discriminator if it does not define it, which a lazy alternative
 	 * tells on first use.
 	 */
-	private <Y extends X> ValueValidator<Object, Y> ofMap(ValueValidator<? super Map<String, Object>, Y> alternative) {
+	private <Y extends X> ValueValidator<Object, Y> ofMap(
+			ValueValidator<? super Map<String, ? extends @Nullable Object>, Y> alternative) {
 		return isLazy(alternative) ? ValueValidator.lazy(() -> this.ofMap(alternative, this.isHiddenFrom(alternative)))
 				: this.ofMap(alternative, this.isHiddenFrom(alternative));
 	}
 
 	@SuppressWarnings("unchecked")
-	private <Y extends X> ValueValidator<Object, Y> ofMap(ValueValidator<? super Map<String, Object>, Y> alternative,
-			boolean hidden) {
+	private <Y extends X> ValueValidator<Object, Y> ofMap(
+			ValueValidator<? super Map<String, ? extends @Nullable Object>, Y> alternative, boolean hidden) {
 		return (input, locale, constraintContext) -> {
-			Map<String, Object> properties = (Map<String, Object>) input;
+			Map<String, ? extends @Nullable Object> properties = (Map<String, ? extends @Nullable Object>) input;
 			if (hidden && properties != null) {
 				properties = Projection.of(properties, this::isShown);
 			}
@@ -569,14 +571,14 @@ public sealed class DiscriminatedUnionValidator<X>
 	 * the object with a reader that hides it.
 	 */
 	private <N, Y extends X> ValueValidator<N, Y> of(InputReader<N> reader,
-			ValueValidator<? super Map<String, Object>, Y> alternative) {
+			ValueValidator<? super Map<String, ? extends @Nullable Object>, Y> alternative) {
 		return isLazy(alternative)
 				? ValueValidator.lazy(() -> this.of(reader, alternative, this.isHiddenFrom(alternative)))
 				: this.of(reader, alternative, this.isHiddenFrom(alternative));
 	}
 
 	private <N, Y extends X> ValueValidator<N, Y> of(InputReader<N> reader,
-			ValueValidator<? super Map<String, Object>, Y> alternative, boolean hidden) {
+			ValueValidator<? super Map<String, ? extends @Nullable Object>, Y> alternative, boolean hidden) {
 		if (!hidden) {
 			return alternative.readingWith(reader);
 		}
