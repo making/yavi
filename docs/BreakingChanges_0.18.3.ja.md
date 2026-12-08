@@ -72,3 +72,7 @@ ValueValidator<? super Map<String, ? extends @Nullable Object>, User> embedded =
 ```
 
 `Map<String, Object>` のように値が null でないマップは、読み取る側では引き続き受け付けるため、そのようなマップを渡す呼び出しは影響を受けません。
+
+### 関連するプルリクエスト
+
+[#621](https://github.com/making/yavi/pull/621) が、未型付け入力のマップで `null` の値を受け付けるようにします。

@@ -98,3 +98,8 @@ ValueValidator<? super Map<String, ? extends @Nullable Object>, User> embedded =
 
 A map whose values are not null, such as `Map<String, Object>`, is still accepted where a
 map is read, so a call that passes one is not affected.
+
+### Related pull requests
+
+[#621](https://github.com/making/yavi/pull/621) makes the maps of the untyped input
+accept `null` values.
