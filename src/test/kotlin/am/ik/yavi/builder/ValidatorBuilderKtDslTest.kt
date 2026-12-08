@@ -49,10 +49,8 @@ data class DemoFloatArray(val x: FloatArray?)
 data class DemoDoubleArray(val x: DoubleArray?)
 data class DemoNested(val x: DemoString)
 data class DemoNestedIfPresent(val x: DemoString?)
-data class DemoForEachCollection(val x: Collection<DemoString>)
-data class DemoForEachIfPresentCollection(val x: Collection<DemoString>?)
-data class DemoForEachCollectionOfNullableElements(val x: Collection<DemoString?>)
-data class DemoForEachIfPresentCollectionOfNullableElements(val x: Collection<DemoString?>?)
+data class DemoForEachCollection(val x: Collection<DemoString?>)
+data class DemoForEachIfPresentCollection(val x: Collection<DemoString?>?)
 data class DemoForEachMap(val x: Map<String, DemoString>)
 data class DemoForEachIfPresentMap(val x: Map<String, DemoString?>?)
 data class DemoForEachArray(val x: Array<DemoString>)
@@ -885,6 +883,14 @@ class ValidatorBuilderKtDslTest {
 		Assertions.assertThat(violation.message())
 			.isEqualTo("""The size of "x[0].x" must be less than 5. The given size is 6""")
 		Assertions.assertThat(violation.messageKey()).isEqualTo("container.lessThan")
+
+		demo = DemoForEachCollection(listOf(DemoString("foo"), null))
+		violations = validator.validate(demo)
+		Assertions.assertThat(violations.isValid).isFalse()
+		Assertions.assertThat(violations.size).isEqualTo(1)
+		val nullViolation = violations[0]
+		Assertions.assertThat(nullViolation.message()).isEqualTo(""""x[1]" must not be null""")
+		Assertions.assertThat(nullViolation.messageKey()).isEqualTo("object.notNull")
 	}
 
 	@Test
@@ -905,6 +911,14 @@ class ValidatorBuilderKtDslTest {
 		Assertions.assertThat(violation.message())
 			.isEqualTo("""The size of "x[0].x" must be less than 5. The given size is 6""")
 		Assertions.assertThat(violation.messageKey()).isEqualTo("container.lessThan")
+
+		demo = DemoForEachCollection(listOf(DemoString("foo"), null))
+		violations = validator.validate(demo)
+		Assertions.assertThat(violations.isValid).isFalse()
+		Assertions.assertThat(violations.size).isEqualTo(1)
+		val nullViolation = violations[0]
+		Assertions.assertThat(nullViolation.message()).isEqualTo(""""x[1]" must not be null""")
+		Assertions.assertThat(nullViolation.messageKey()).isEqualTo("object.notNull")
 	}
 
 	@Test
@@ -931,6 +945,14 @@ class ValidatorBuilderKtDslTest {
 		Assertions.assertThat(violation.message())
 			.isEqualTo("""The size of "x[0].x" must be less than 5. The given size is 6""")
 		Assertions.assertThat(violation.messageKey()).isEqualTo("container.lessThan")
+
+		demo = DemoForEachIfPresentCollection(listOf(DemoString("foo"), null))
+		violations = validator.validate(demo)
+		Assertions.assertThat(violations.isValid).isFalse()
+		Assertions.assertThat(violations.size).isEqualTo(1)
+		val nullViolation = violations[0]
+		Assertions.assertThat(nullViolation.message()).isEqualTo(""""x[1]" must not be null""")
+		Assertions.assertThat(nullViolation.messageKey()).isEqualTo("object.notNull")
 	}
 
 	@Test
@@ -955,111 +977,27 @@ class ValidatorBuilderKtDslTest {
 		Assertions.assertThat(violation.message())
 			.isEqualTo("""The size of "x[0].x" must be less than 5. The given size is 6""")
 		Assertions.assertThat(violation.messageKey()).isEqualTo("container.lessThan")
-	}
 
-	@Test
-	fun constraintForEachCollectionOfNullableElements() {
-		val validator = validator<DemoForEachCollectionOfNullableElements> {
-			DemoForEachCollectionOfNullableElements::x forEach {
-				DemoString::x { greaterThan(1).lessThan(5) }
-			}
-		}
-
-		var demo = DemoForEachCollectionOfNullableElements(listOf(DemoString("foo")))
-		var violations = validator.validate(demo)
-		Assertions.assertThat(violations.isValid).isTrue()
-
-		demo = DemoForEachCollectionOfNullableElements(listOf(DemoString("foofoo"), null))
-		violations = validator.validate(demo)
-		Assertions.assertThat(violations.isValid).isFalse()
-		Assertions.assertThat(violations.size).isEqualTo(2)
-		Assertions.assertThat(violations[0].message())
-			.isEqualTo("""The size of "x[0].x" must be less than 5. The given size is 6""")
-		Assertions.assertThat(violations[0].messageKey()).isEqualTo("container.lessThan")
-		Assertions.assertThat(violations[1].message()).isEqualTo(""""x[1]" must not be null""")
-		Assertions.assertThat(violations[1].messageKey()).isEqualTo("object.notNull")
-	}
-
-	@Test
-	fun constraintForEachCollectionOfNullableElementsValidator() {
-		val validator = validator<DemoForEachCollectionOfNullableElements> {
-			DemoForEachCollectionOfNullableElements::x forEach demoStringValidator
-		}
-
-		var demo = DemoForEachCollectionOfNullableElements(listOf(DemoString("foo")))
-		var violations = validator.validate(demo)
-		Assertions.assertThat(violations.isValid).isTrue()
-
-		demo = DemoForEachCollectionOfNullableElements(listOf(DemoString("foofoo"), null))
-		violations = validator.validate(demo)
-		Assertions.assertThat(violations.isValid).isFalse()
-		Assertions.assertThat(violations.size).isEqualTo(2)
-		Assertions.assertThat(violations[0].message())
-			.isEqualTo("""The size of "x[0].x" must be less than 5. The given size is 6""")
-		Assertions.assertThat(violations[0].messageKey()).isEqualTo("container.lessThan")
-		Assertions.assertThat(violations[1].message()).isEqualTo(""""x[1]" must not be null""")
-		Assertions.assertThat(violations[1].messageKey()).isEqualTo("object.notNull")
-	}
-
-	@Test
-	fun constraintForEachIfPresentCollectionOfNullableElements() {
-		val validator = validator<DemoForEachIfPresentCollectionOfNullableElements> {
-			DemoForEachIfPresentCollectionOfNullableElements::x forEachIfPresent {
-				DemoString::x { greaterThan(1).lessThan(5) }
-			}
-		}
-
-		var demo = DemoForEachIfPresentCollectionOfNullableElements(listOf(DemoString("foo")))
-		var violations = validator.validate(demo)
-		Assertions.assertThat(violations.isValid).isTrue()
-
-		demo = DemoForEachIfPresentCollectionOfNullableElements(null)
-		violations = validator.validate(demo)
-		Assertions.assertThat(violations.isValid).isTrue()
-
-		demo = DemoForEachIfPresentCollectionOfNullableElements(listOf(DemoString("foo"), null))
+		demo = DemoForEachIfPresentCollection(listOf(DemoString("foo"), null))
 		violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isFalse()
 		Assertions.assertThat(violations.size).isEqualTo(1)
-		val violation = violations[0]
-		Assertions.assertThat(violation.message()).isEqualTo(""""x[1]" must not be null""")
-		Assertions.assertThat(violation.messageKey()).isEqualTo("object.notNull")
-	}
-
-	@Test
-	fun constraintForEachIfPresentCollectionOfNullableElementsValidator() {
-		val validator = validator<DemoForEachIfPresentCollectionOfNullableElements> {
-			DemoForEachIfPresentCollectionOfNullableElements::x forEachIfPresent demoStringValidator
-		}
-
-		var demo = DemoForEachIfPresentCollectionOfNullableElements(listOf(DemoString("foo")))
-		var violations = validator.validate(demo)
-		Assertions.assertThat(violations.isValid).isTrue()
-
-		demo = DemoForEachIfPresentCollectionOfNullableElements(null)
-		violations = validator.validate(demo)
-		Assertions.assertThat(violations.isValid).isTrue()
-
-		demo = DemoForEachIfPresentCollectionOfNullableElements(listOf(DemoString("foo"), null))
-		violations = validator.validate(demo)
-		Assertions.assertThat(violations.isValid).isFalse()
-		Assertions.assertThat(violations.size).isEqualTo(1)
-		val violation = violations[0]
-		Assertions.assertThat(violation.message()).isEqualTo(""""x[1]" must not be null""")
-		Assertions.assertThat(violation.messageKey()).isEqualTo("object.notNull")
+		val nullViolation = violations[0]
+		Assertions.assertThat(nullViolation.message()).isEqualTo(""""x[1]" must not be null""")
+		Assertions.assertThat(nullViolation.messageKey()).isEqualTo("object.notNull")
 	}
 
 	@Test
 	fun forEachOfJavaBuilderAcceptsCollectionOfNullableElements() {
-		val validator = ValidatorBuilder.of<DemoForEachCollectionOfNullableElements>()
-			.forEach(DemoForEachCollectionOfNullableElements::x, "x", demoStringValidator)
+		val validator = ValidatorBuilder.of<DemoForEachCollection>()
+			.forEach(DemoForEachCollection::x, "x", demoStringValidator)
 			.build()
 
-		var demo = DemoForEachCollectionOfNullableElements(listOf(DemoString("foo")))
+		var demo = DemoForEachCollection(listOf(DemoString("foo")))
 		var violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isTrue()
 
-		demo = DemoForEachCollectionOfNullableElements(listOf(DemoString("foo"), null))
+		demo = DemoForEachCollection(listOf(DemoString("foo"), null))
 		violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isFalse()
 		Assertions.assertThat(violations.size).isEqualTo(1)
@@ -1070,17 +1008,17 @@ class ValidatorBuilderKtDslTest {
 
 	@Test
 	fun forEachOfJavaBuilderWithConverterAcceptsCollectionOfNullableElements() {
-		val validator = ValidatorBuilder.of<DemoForEachCollectionOfNullableElements>()
-			.forEach(DemoForEachCollectionOfNullableElements::x, "x") { b ->
+		val validator = ValidatorBuilder.of<DemoForEachCollection>()
+			.forEach(DemoForEachCollection::x, "x") { b ->
 				b.constraint(DemoString::x, "x") { c -> c.lessThan(5) }
 			}
 			.build()
 
-		var demo = DemoForEachCollectionOfNullableElements(listOf(DemoString("foo")))
+		var demo = DemoForEachCollection(listOf(DemoString("foo")))
 		var violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isTrue()
 
-		demo = DemoForEachCollectionOfNullableElements(listOf(DemoString("foofoo"), null))
+		demo = DemoForEachCollection(listOf(DemoString("foofoo"), null))
 		violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isFalse()
 		Assertions.assertThat(violations.size).isEqualTo(2)
@@ -1093,23 +1031,23 @@ class ValidatorBuilderKtDslTest {
 
 	@Test
 	fun forEachIfPresentOfJavaBuilderAcceptsNullableCollectionOfNullableElements() {
-		val validator = ValidatorBuilder.of<DemoForEachIfPresentCollectionOfNullableElements>()
+		val validator = ValidatorBuilder.of<DemoForEachIfPresentCollection>()
 			.forEachIfPresent(
-				DemoForEachIfPresentCollectionOfNullableElements::x,
+				DemoForEachIfPresentCollection::x,
 				"x",
 				demoStringValidator
 			)
 			.build()
 
-		var demo = DemoForEachIfPresentCollectionOfNullableElements(listOf(DemoString("foo")))
+		var demo = DemoForEachIfPresentCollection(listOf(DemoString("foo")))
 		var violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isTrue()
 
-		demo = DemoForEachIfPresentCollectionOfNullableElements(null)
+		demo = DemoForEachIfPresentCollection(null)
 		violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isTrue()
 
-		demo = DemoForEachIfPresentCollectionOfNullableElements(listOf(DemoString("foo"), null))
+		demo = DemoForEachIfPresentCollection(listOf(DemoString("foo"), null))
 		violations = validator.validate(demo)
 		Assertions.assertThat(violations.isValid).isFalse()
 		Assertions.assertThat(violations.size).isEqualTo(1)
