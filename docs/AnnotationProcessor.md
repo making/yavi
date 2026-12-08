@@ -426,7 +426,7 @@ public class _UserFormMeta {
 
 ## `@ConstraintArguments`
 
-`@ConstraintArguments` is used to generate meta classes that can be used with [`ArgumentsValidatorBuilder`](../README.md#arguments-validator).<br>
+`@ConstraintArguments` is used to generate meta classes that can be used with [`ArgumentsValidatorBuilder`](https://yavi.ik.am).<br>
 It can be annotated on constructors or methods.
 
 The constructor of `Xyz` class that is annotated with `@ConstraintTarget` will generate `_XyzArgumentsMeta`.
