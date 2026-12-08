@@ -2602,6 +2602,9 @@ public class ValidatorBuilder<T> {
 	/**
 	 * Extracts a collection property from a target object.
 	 *
+	 * <p>
+	 * The collection may contain {@code null} elements.
+	 *
 	 * @param <T> the type of the target object
 	 * @param <L> the collection type of the property
 	 * @param <E> the element type of the collection
