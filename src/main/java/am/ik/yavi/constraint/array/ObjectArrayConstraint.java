@@ -7,6 +7,8 @@ package am.ik.yavi.constraint.array;
 import java.util.Arrays;
 import java.util.function.ToIntFunction;
 
+import org.jspecify.annotations.Nullable;
+
 import static am.ik.yavi.core.NullAs.VALID;
 import static am.ik.yavi.core.ViolationMessage.Default.ARRAY_CONTAINS;
 
@@ -26,7 +28,8 @@ import am.ik.yavi.core.ConstraintPredicate;
  * @param <E> the element type of the array
  * @since 0.0.1
  */
-public class ObjectArrayConstraint<T, E> extends ContainerConstraintBase<T, E[], ObjectArrayConstraint<T, E>> {
+public class ObjectArrayConstraint<T, E>
+		extends ContainerConstraintBase<T, @Nullable E[], ObjectArrayConstraint<T, E>> {
 
 	/**
 	 * Creates a new constraint without any predicate.
@@ -57,7 +60,7 @@ public class ObjectArrayConstraint<T, E> extends ContainerConstraintBase<T, E[],
 	}
 
 	@Override
-	protected ToIntFunction<E[]> size() {
+	protected ToIntFunction<@Nullable E[]> size() {
 		return x -> x.length;
 	}
 

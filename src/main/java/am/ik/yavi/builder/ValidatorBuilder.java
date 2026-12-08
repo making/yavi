@@ -2450,9 +2450,9 @@ public class ValidatorBuilder<T> {
 		};
 	}
 
-	private <K, V> ToCollection<T, Collection<V>, V> toMapToCollection(ToMap<T, K, V> toMap) {
+	private <K, V> ToCollection<T, Collection<? extends @Nullable V>, V> toMapToCollection(ToMap<T, K, V> toMap) {
 		return t -> {
-			Map<K, V> map = toMap.apply(t);
+			Map<K, ? extends @Nullable V> map = toMap.apply(t);
 			if (map == null) {
 				return null;
 			}
@@ -2482,9 +2482,10 @@ public class ValidatorBuilder<T> {
 		};
 	}
 
-	private <E> ToCollection<T, Collection<E>, E> toObjectArrayToCollection(ToObjectArray<T, E> toObjectArray) {
+	private <E> ToCollection<T, Collection<? extends @Nullable E>, E> toObjectArrayToCollection(
+			ToObjectArray<T, E> toObjectArray) {
 		return t -> {
-			E[] array = toObjectArray.apply(t);
+			@Nullable E @Nullable [] array = toObjectArray.apply(t);
 			if (array == null) {
 				return null;
 			}
@@ -2698,7 +2699,7 @@ public class ValidatorBuilder<T> {
 	 * @param <V> the value type of the map
 	 * @since 0.1.0
 	 */
-	public interface ToMap<T, K, V> extends Function<T, @Nullable Map<K, V>> {
+	public interface ToMap<T, K, V> extends Function<T, @Nullable Map<K, ? extends @Nullable V>> {
 
 	}
 
@@ -2709,7 +2710,7 @@ public class ValidatorBuilder<T> {
 	 * @param <E> the element type of the array
 	 * @since 0.1.0
 	 */
-	public interface ToObjectArray<T, E> extends Function<T, E @Nullable []> {
+	public interface ToObjectArray<T, E> extends Function<T, @Nullable E @Nullable []> {
 
 	}
 

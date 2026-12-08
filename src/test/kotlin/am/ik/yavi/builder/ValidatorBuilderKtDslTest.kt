@@ -54,9 +54,9 @@ data class DemoForEachIfPresentCollection(val x: Collection<DemoString>?)
 data class DemoForEachCollectionOfNullableElements(val x: Collection<DemoString?>)
 data class DemoForEachIfPresentCollectionOfNullableElements(val x: Collection<DemoString?>?)
 data class DemoForEachMap(val x: Map<String, DemoString>)
-data class DemoForEachIfPresentMap(val x: Map<String, DemoString>?)
+data class DemoForEachIfPresentMap(val x: Map<String, DemoString?>?)
 data class DemoForEachArray(val x: Array<DemoString>)
-data class DemoForEachIfPresentArray(val x: Array<DemoString>?)
+data class DemoForEachIfPresentArray(val x: Array<DemoString?>?)
 data class DemoUnwrap(val x: Int, val y: Int)
 data class DemoEnum(val color: Color) {
 	enum class Color {
@@ -1119,6 +1119,27 @@ class ValidatorBuilderKtDslTest {
 	}
 
 	@Test
+	fun forEachOfJavaBuilderAcceptsNullableValuesAndElements() {
+		val mapValidator = ValidatorBuilder.of<DemoForEachIfPresentMap>()
+			.forEach(DemoForEachIfPresentMap::x, "x", demoStringValidator)
+			.build()
+		var violations = mapValidator.validate(DemoForEachIfPresentMap(mapOf("a" to DemoString("foo"), "b" to null)))
+		Assertions.assertThat(violations.isValid).isFalse()
+		Assertions.assertThat(violations.size).isEqualTo(1)
+		Assertions.assertThat(violations[0].messageKey()).isEqualTo("object.notNull")
+
+		val arrayValidator = ValidatorBuilder.of<DemoForEachIfPresentArray>()
+			.forEachIfPresent(DemoForEachIfPresentArray::x, "x") { b ->
+				b.constraint(DemoString::x, "x") { c -> c.lessThan(5) }
+			}
+			.build()
+		Assertions.assertThat(arrayValidator.validate(DemoForEachIfPresentArray(null)).isValid).isTrue()
+		violations = arrayValidator.validate(DemoForEachIfPresentArray(arrayOf(DemoString("foo"), null)))
+		Assertions.assertThat(violations.size).isEqualTo(1)
+		Assertions.assertThat(violations[0].messageKey()).isEqualTo("object.notNull")
+	}
+
+	@Test
 	fun constraintForEachMap() {
 		val validator = validator<DemoForEachMap> {
 			DemoForEachMap::x forEach {
@@ -1164,6 +1185,14 @@ class ValidatorBuilderKtDslTest {
 		Assertions.assertThat(violation.message())
 			.isEqualTo("""The size of "x[0].x" must be less than 5. The given size is 6""")
 		Assertions.assertThat(violation.messageKey()).isEqualTo("container.lessThan")
+
+		demo = DemoForEachIfPresentMap(mapOf("a" to DemoString("foo"), "b" to null))
+		violations = validator.validate(demo)
+		Assertions.assertThat(violations.isValid).isFalse()
+		Assertions.assertThat(violations.size).isEqualTo(1)
+		val nullViolation = violations[0]
+		Assertions.assertThat(nullViolation.message()).isEqualTo(""""x[1]" must not be null""")
+		Assertions.assertThat(nullViolation.messageKey()).isEqualTo("object.notNull")
 	}
 
 	@Test
@@ -1256,6 +1285,14 @@ class ValidatorBuilderKtDslTest {
 		Assertions.assertThat(violation.message())
 			.isEqualTo("""The size of "x[0].x" must be less than 5. The given size is 6""")
 		Assertions.assertThat(violation.messageKey()).isEqualTo("container.lessThan")
+
+		demo = DemoForEachIfPresentArray(arrayOf(DemoString("foo"), null))
+		violations = validator.validate(demo)
+		Assertions.assertThat(violations.isValid).isFalse()
+		Assertions.assertThat(violations.size).isEqualTo(1)
+		val nullViolation = violations[0]
+		Assertions.assertThat(nullViolation.message()).isEqualTo(""""x[1]" must not be null""")
+		Assertions.assertThat(nullViolation.messageKey()).isEqualTo("object.notNull")
 	}
 
 	@Test
