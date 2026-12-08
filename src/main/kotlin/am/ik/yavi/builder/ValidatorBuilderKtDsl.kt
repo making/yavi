@@ -1172,7 +1172,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTCollection")
-	operator fun <L : Collection<E>, E : Any> KProperty1<T, L?>.invoke(block: CollectionConstraint<T, L, E>.() -> Unit) =
+	operator fun <L : Collection<E?>, E : Any> KProperty1<T, L?>.invoke(block: CollectionConstraint<T, L, E>.() -> Unit) =
 		validatorBuilder.constraint<L, E>(this, this.name) { it.apply(block) }
 
 	/**
@@ -1194,7 +1194,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTCollection")
-	operator fun <L : Collection<E>, E : Any> KProperty1<T, L?>.invoke(
+	operator fun <L : Collection<E?>, E : Any> KProperty1<T, L?>.invoke(
 		name: String,
 		block: CollectionConstraint<T, L, E>.() -> Unit
 	) =

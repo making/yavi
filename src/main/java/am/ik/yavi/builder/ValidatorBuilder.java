@@ -1243,8 +1243,8 @@ public class ValidatorBuilder<T> {
 	 * @return this builder
 	 * @see #_collection(ToCollection, String, Function)
 	 */
-	public <L extends Collection<E>, E> ValidatorBuilder<T> constraint(ToCollection<T, L, E> f, String name,
-			Function<CollectionConstraint<T, L, E>, CollectionConstraint<T, L, E>> c) {
+	public <L extends Collection<? extends @Nullable E>, E> ValidatorBuilder<T> constraint(ToCollection<T, L, E> f,
+			String name, Function<CollectionConstraint<T, L, E>, CollectionConstraint<T, L, E>> c) {
 		return this.constraint(f, name, c, CollectionConstraint::new);
 	}
 
@@ -1260,8 +1260,8 @@ public class ValidatorBuilder<T> {
 	 * @param c function that configures the constraint
 	 * @return this builder
 	 */
-	public <L extends Collection<E>, E> ValidatorBuilder<T> _collection(ToCollection<T, L, E> f, String name,
-			Function<CollectionConstraint<T, L, E>, CollectionConstraint<T, L, E>> c) {
+	public <L extends Collection<? extends @Nullable E>, E> ValidatorBuilder<T> _collection(ToCollection<T, L, E> f,
+			String name, Function<CollectionConstraint<T, L, E>, CollectionConstraint<T, L, E>> c) {
 		return this.constraint(f, name, c, CollectionConstraint::new);
 	}
 

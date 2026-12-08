@@ -1069,6 +1069,40 @@ class ValidatorBuilderKtDslTest {
 	}
 
 	@Test
+	fun constraintAcceptsCollectionOfNullableElements() {
+		val builderValidator = ValidatorBuilder.of<DemoForEachIfPresentCollection>()
+			.constraint(DemoForEachIfPresentCollection::x, "x") { c -> c.lessThan(3) }
+			.build()
+
+		var demo = DemoForEachIfPresentCollection(listOf(DemoString("foo"), null))
+		var violations = builderValidator.validate(demo)
+		Assertions.assertThat(violations.isValid).isTrue()
+
+		demo = DemoForEachIfPresentCollection(listOf(DemoString("foo"), null, null))
+		violations = builderValidator.validate(demo)
+		Assertions.assertThat(violations.isValid).isFalse()
+		Assertions.assertThat(violations.size).isEqualTo(1)
+		val violation = violations[0]
+		Assertions.assertThat(violation.message())
+			.isEqualTo("""The size of "x" must be less than 3. The given size is 3""")
+		Assertions.assertThat(violation.messageKey()).isEqualTo("container.lessThan")
+
+		val dslValidator = validator<DemoForEachIfPresentCollection> {
+			DemoForEachIfPresentCollection::x { lessThan(3) }
+		}
+
+		demo = DemoForEachIfPresentCollection(listOf(DemoString("foo"), null))
+		violations = dslValidator.validate(demo)
+		Assertions.assertThat(violations.isValid).isTrue()
+
+		demo = DemoForEachIfPresentCollection(listOf(DemoString("foo"), null, null))
+		violations = dslValidator.validate(demo)
+		Assertions.assertThat(violations.isValid).isFalse()
+		Assertions.assertThat(violations.size).isEqualTo(1)
+		Assertions.assertThat(violations[0].messageKey()).isEqualTo("container.lessThan")
+	}
+
+	@Test
 	fun forEachOfJavaBuilderAcceptsNullableValuesAndElements() {
 		val mapValidator = ValidatorBuilder.of<DemoForEachIfPresentMap>()
 			.forEach(DemoForEachIfPresentMap::x, "x", demoStringValidator)

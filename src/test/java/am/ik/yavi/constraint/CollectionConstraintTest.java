@@ -14,6 +14,7 @@ import java.util.function.Predicate;
 
 import am.ik.yavi.core.ConstraintPredicate;
 import am.ik.yavi.core.ViolationMessage;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,14 +23,14 @@ class CollectionConstraintTest {
 
 	@Test
 	void contains() {
-		Predicate<List<String>> predicate = retrievePredicate(c -> c.contains("foo"));
+		Predicate<List<@Nullable String>> predicate = retrievePredicate(c -> c.contains("foo"));
 		assertThat(predicate.test(Arrays.asList("foo", "bar"))).isTrue();
 		assertThat(predicate.test(Arrays.asList("bar", "baz"))).isFalse();
 	}
 
 	@Test
 	void fixedSize() {
-		Predicate<List<String>> predicate = retrievePredicate(c -> c.fixedSize(2));
+		Predicate<List<@Nullable String>> predicate = retrievePredicate(c -> c.fixedSize(2));
 		assertThat(predicate.test(Collections.singletonList("foo"))).isFalse();
 		assertThat(predicate.test(Arrays.asList("foo", "bar"))).isTrue();
 		assertThat(predicate.test(Arrays.asList("foo", "bar", "baz"))).isFalse();
@@ -37,14 +38,14 @@ class CollectionConstraintTest {
 
 	@Test
 	void greaterThan() {
-		Predicate<List<String>> predicate = retrievePredicate(c -> c.greaterThan(2));
+		Predicate<List<@Nullable String>> predicate = retrievePredicate(c -> c.greaterThan(2));
 		assertThat(predicate.test(Arrays.asList("foo", "bar"))).isFalse();
 		assertThat(predicate.test(Arrays.asList("foo", "bar", "baz"))).isTrue();
 	}
 
 	@Test
 	void greaterThanOrEqual() {
-		Predicate<List<String>> predicate = retrievePredicate(c -> c.greaterThanOrEqual(2));
+		Predicate<List<@Nullable String>> predicate = retrievePredicate(c -> c.greaterThanOrEqual(2));
 		assertThat(predicate.test(Collections.singletonList("foo"))).isFalse();
 		assertThat(predicate.test(Arrays.asList("foo", "bar"))).isTrue();
 		assertThat(predicate.test(Arrays.asList("foo", "bar", "baz"))).isTrue();
@@ -52,14 +53,14 @@ class CollectionConstraintTest {
 
 	@Test
 	void lessThan() {
-		Predicate<List<String>> predicate = retrievePredicate(c -> c.lessThan(2));
+		Predicate<List<@Nullable String>> predicate = retrievePredicate(c -> c.lessThan(2));
 		assertThat(predicate.test(Collections.singletonList("foo"))).isTrue();
 		assertThat(predicate.test(Arrays.asList("foo", "bar"))).isFalse();
 	}
 
 	@Test
 	void lessThanOrEqual() {
-		Predicate<List<String>> predicate = retrievePredicate(c -> c.lessThanOrEqual(2));
+		Predicate<List<@Nullable String>> predicate = retrievePredicate(c -> c.lessThanOrEqual(2));
 		assertThat(predicate.test(Collections.singletonList("foo"))).isTrue();
 		assertThat(predicate.test(Arrays.asList("foo", "bar"))).isTrue();
 		assertThat(predicate.test(Arrays.asList("foo", "bar", "baz"))).isFalse();
@@ -67,26 +68,30 @@ class CollectionConstraintTest {
 
 	@Test
 	void notEmpty() {
-		Predicate<List<String>> predicate = retrievePredicate(c -> c.notEmpty());
+		Predicate<List<@Nullable String>> predicate = retrievePredicate(c -> c.notEmpty());
 		assertThat(predicate.test(Collections.singletonList("foo"))).isTrue();
 		assertThat(predicate.test(Collections.emptyList())).isFalse();
 	}
 
 	@Test
 	void unique() {
-		Predicate<List<String>> predicate = retrievePredicate(c -> c.unique());
+		Predicate<List<@Nullable String>> predicate = retrievePredicate(c -> c.unique());
 		assertThat(predicate.test(Arrays.asList("a", "b", "c", "d"))).isTrue();
 		assertThat(predicate.test(Arrays.asList("a", "b", "c", "b"))).isFalse();
+		assertThat(predicate.test(Arrays.asList("a", null))).isTrue();
+		assertThat(predicate.test(Arrays.asList("a", null, null))).isFalse();
 		// by a key of the elements
-		Predicate<List<String>> byKey = retrievePredicate(c -> c.unique(String::length));
+		Predicate<List<@Nullable String>> byKey = retrievePredicate(c -> c.unique(String::length));
 		assertThat(byKey.test(Arrays.asList("a", "bb", "ccc"))).isTrue();
 		assertThat(byKey.test(Arrays.asList("a", "bb", "c"))).isFalse();
+		assertThat(byKey.test(Arrays.asList("a", "bb", null))).isTrue();
+		assertThat(byKey.test(Arrays.asList("a", null, null))).isFalse();
 	}
 
 	@Test
 	void containsAll() {
 		List<String> mustVisitCities = Arrays.asList("a", "b", "c");
-		Predicate<List<String>> predicate = retrievePredicate(c -> c.containsAll(mustVisitCities));
+		Predicate<List<@Nullable String>> predicate = retrievePredicate(c -> c.containsAll(mustVisitCities));
 
 		List<String> visitingCities = Arrays.asList("a", "b", "c", "d");
 		assertThat(predicate.test(visitingCities)).isTrue();
@@ -157,9 +162,12 @@ class CollectionConstraintTest {
 			.isEqualTo(Collections.singleton("c"));
 	}
 
-	private static Predicate<List<String>> retrievePredicate(
-			Function<CollectionConstraint<List<String>, List<String>, String>, CollectionConstraint<List<String>, List<String>, String>> constraint) {
-		return constraint.apply(new CollectionConstraint<>()).predicates().peekFirst().predicate();
+	private static Predicate<List<@Nullable String>> retrievePredicate(
+			Function<CollectionConstraint<List<@Nullable String>, List<@Nullable String>, String>, CollectionConstraint<List<@Nullable String>, List<@Nullable String>, String>> constraint) {
+		return constraint.apply(new CollectionConstraint<List<@Nullable String>, List<@Nullable String>, String>())
+			.predicates()
+			.peekFirst()
+			.predicate();
 	}
 
 }
