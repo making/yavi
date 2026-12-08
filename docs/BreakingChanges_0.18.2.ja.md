@@ -43,7 +43,7 @@ protected <L extends Collection<? extends @Nullable E>, E> ValidatorBuilder<T> f
 
 ## `MapConstraint` と `ObjectArrayConstraint` の述語
 
-`forEach` と `forEachIfPresent` は、`null` の値を持つ map と、`null` 要素を持つ object 配列を受け付けるようになりました。`MapConstraint` は `Map<K, V>` ではなく `Map<K, ? extends @Nullable V>` を、`ObjectArrayConstraint` は `E[]` ではなく `@Nullable E[]` を制約するようになりました。
+`forEach` と `forEachIfPresent` は、`null` のキーや値を持つ map と、`null` 要素を持つ object 配列を受け付けるようになりました。`MapConstraint` は `Map<K, V>` ではなく `Map<? extends @Nullable K, ? extends @Nullable V>` を、`ObjectArrayConstraint` は `E[]` ではなく `@Nullable E[]` を制約するようになりました。
 
 ### 影響を受けるユーザー
 
@@ -60,7 +60,7 @@ Predicate<Map<String, String>> predicate = constraint.predicates().peekFirst().p
 Predicate<String[]> arrayPredicate = arrayConstraint.predicates().peekFirst().predicate();
 
 // after
-Predicate<Map<String, ? extends @Nullable String>> predicate = constraint.predicates().peekFirst().predicate();
+Predicate<Map<? extends String, ? extends String>> predicate = constraint.predicates().peekFirst().predicate();
 Predicate<@Nullable String[]> arrayPredicate = arrayConstraint.predicates().peekFirst().predicate();
 ```
 
@@ -69,3 +69,5 @@ Predicate<@Nullable String[]> arrayPredicate = arrayConstraint.predicates().peek
 ### 関連するプルリクエスト
 
 [#615](https://github.com/making/yavi/pull/615): `forEach` が `null` の値を持つ map と `null` 要素を持つ object 配列を受け付けるようになります。
+
+[#617](https://github.com/making/yavi/pull/617): `forEach` が `null` のキーを持つ map を受け付けるようになります。
