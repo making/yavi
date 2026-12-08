@@ -1602,7 +1602,7 @@ public final class YaviSchema
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> Arguments1ValidatorBuilder.Added<Map<String, ? extends V>, Map<String, T>> _map(
+	public <V, T extends @Nullable Object> Arguments1ValidatorBuilder.Added<Map<String, ? extends @Nullable V>, Map<String, T>> _map(
 			String name, ValueValidator<V, T> valueValidator) {
 		return new Arguments1ValidatorBuilder.Added<>(
 				ArgumentDefinition.map(name, valueValidator, ContainerConstraints.none()));
@@ -1628,7 +1628,7 @@ public final class YaviSchema
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> Arguments1ValidatorBuilder.Added<Map<String, ? extends V>, Map<String, T>> _map(
+	public <V, T extends @Nullable Object> Arguments1ValidatorBuilder.Added<Map<String, ? extends @Nullable V>, Map<String, T>> _map(
 			String name, ValueValidator<V, T> valueValidator,
 			Function<MapConstraint<Arguments1<Map<String, T>>, String, T>, MapConstraint<Arguments1<Map<String, T>>, String, T>> constraints) {
 		return new Arguments1ValidatorBuilder.Added<>(
@@ -1683,7 +1683,7 @@ public final class YaviSchema
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> Arguments1ValidatorBuilder.Rest<Map<String, ? extends V>, Map<String, T>> _rest(
+	public <V, T extends @Nullable Object> Arguments1ValidatorBuilder.Rest<Map<String, ? extends @Nullable V>, Map<String, T>> _rest(
 			ValueValidator<V, T> valueValidator) {
 		return new Arguments1ValidatorBuilder.Rest<>(
 				new Arguments1ValidatorBuilder<>(ArgumentDefinition.rest(valueValidator)));

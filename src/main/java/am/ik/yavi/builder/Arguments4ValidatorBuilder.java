@@ -1650,7 +1650,7 @@ public sealed class Arguments4ValidatorBuilder<A1, A2, A3, A4, R1 extends @Nulla
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> Arguments5ValidatorBuilder.Added<A1, A2, A3, A4, Map<String, ? extends V>, R1, R2, R3, R4, Map<String, T>> _map(
+	public <V, T extends @Nullable Object> Arguments5ValidatorBuilder.Added<A1, A2, A3, A4, Map<String, ? extends @Nullable V>, R1, R2, R3, R4, Map<String, T>> _map(
 			String name, ValueValidator<V, T> valueValidator) {
 		return new Arguments5ValidatorBuilder.Added<>(this.d1, this.d2, this.d3, this.d4,
 				ArgumentDefinition.map(name, valueValidator, ContainerConstraints.none()));
@@ -1676,7 +1676,7 @@ public sealed class Arguments4ValidatorBuilder<A1, A2, A3, A4, R1 extends @Nulla
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> Arguments5ValidatorBuilder.Added<A1, A2, A3, A4, Map<String, ? extends V>, R1, R2, R3, R4, Map<String, T>> _map(
+	public <V, T extends @Nullable Object> Arguments5ValidatorBuilder.Added<A1, A2, A3, A4, Map<String, ? extends @Nullable V>, R1, R2, R3, R4, Map<String, T>> _map(
 			String name, ValueValidator<V, T> valueValidator,
 			Function<MapConstraint<Arguments1<Map<String, T>>, String, T>, MapConstraint<Arguments1<Map<String, T>>, String, T>> constraints) {
 		return new Arguments5ValidatorBuilder.Added<>(this.d1, this.d2, this.d3, this.d4,
@@ -1732,7 +1732,7 @@ public sealed class Arguments4ValidatorBuilder<A1, A2, A3, A4, R1 extends @Nulla
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> Arguments5ValidatorBuilder.Rest<A1, A2, A3, A4, Map<String, ? extends V>, R1, R2, R3, R4, Map<String, T>> _rest(
+	public <V, T extends @Nullable Object> Arguments5ValidatorBuilder.Rest<A1, A2, A3, A4, Map<String, ? extends @Nullable V>, R1, R2, R3, R4, Map<String, T>> _rest(
 			ValueValidator<V, T> valueValidator) {
 		return new Arguments5ValidatorBuilder.Rest<>(new Arguments5ValidatorBuilder<>(this.d1, this.d2, this.d3,
 				this.d4, ArgumentDefinition.rest(valueValidator)));
@@ -2483,10 +2483,10 @@ public sealed class Arguments4ValidatorBuilder<A1, A2, A3, A4, R1 extends @Nulla
 	 * @since 0.18.0
 	 */
 	public static final class KeyedList<A1, A2, A3, E, R1 extends @Nullable Object, R2 extends @Nullable Object, R3 extends @Nullable Object, T extends @Nullable Object>
-			extends Added<A1, A2, A3, List<? extends E>, R1, R2, R3, List<T>> {
+			extends Added<A1, A2, A3, List<? extends @Nullable E>, R1, R2, R3, List<T>> {
 
 		KeyedList(ArgumentDefinition<A1, R1> d1, ArgumentDefinition<A2, R2> d2, ArgumentDefinition<A3, R3> d3,
-				ArgumentDefinition<List<? extends E>, List<T>> d4) {
+				ArgumentDefinition<List<? extends @Nullable E>, List<T>> d4) {
 			super(d1, d2, d3, d4);
 		}
 
@@ -2514,7 +2514,7 @@ public sealed class Arguments4ValidatorBuilder<A1, A2, A3, A4, R1 extends @Nulla
 		 * @throws IllegalArgumentException if the separator is empty
 		 * @since 0.18.0
 		 */
-		public Added<A1, A2, A3, List<? extends E>, R1, R2, R3, List<T>> splitBy(String separator) {
+		public Added<A1, A2, A3, List<? extends @Nullable E>, R1, R2, R3, List<T>> splitBy(String separator) {
 			return this.splitBy(Pattern.compile(Pattern.quote(separator)));
 		}
 
@@ -2546,7 +2546,7 @@ public sealed class Arguments4ValidatorBuilder<A1, A2, A3, A4, R1 extends @Nulla
 		 * @throws IllegalArgumentException if the pattern matches the empty string
 		 * @since 0.18.0
 		 */
-		public Added<A1, A2, A3, List<? extends E>, R1, R2, R3, List<T>> splitBy(Pattern separator) {
+		public Added<A1, A2, A3, List<? extends @Nullable E>, R1, R2, R3, List<T>> splitBy(Pattern separator) {
 			return new Added<>(this.d1, this.d2, this.d3, this.d4.separatedBy(separator));
 		}
 

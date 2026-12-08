@@ -146,8 +146,8 @@ record ReversibleArgumentDefinition<A, R extends @Nullable Object> (ArgumentDefi
 	 * Returns the definition of a list, as {@link ArgumentDefinition#list} does. It is
 	 * written as the list of what its elements are read from.
 	 */
-	static <E, R extends @Nullable Object> ReversibleArgumentDefinition<List<? extends E>, List<R>> list(String name,
-			ReversibleValueValidator<E, R> elementValidator, ContainerConstraints<List<R>> constraints) {
+	static <E, R extends @Nullable Object> ReversibleArgumentDefinition<List<? extends @Nullable E>, List<R>> list(
+			String name, ReversibleValueValidator<E, R> elementValidator, ContainerConstraints<List<R>> constraints) {
 		return new ReversibleArgumentDefinition<>(ArgumentDefinition.list(name, elementValidator, constraints),
 				eachOf(reverseOf(elementValidator)));
 	}
@@ -186,7 +186,7 @@ record ReversibleArgumentDefinition<A, R extends @Nullable Object> (ArgumentDefi
 	 * Returns the definition of a map, as {@link ArgumentDefinition#map} does. It is
 	 * written as the map of what its values are read from.
 	 */
-	static <V, R extends @Nullable Object> ReversibleArgumentDefinition<Map<String, ? extends V>, Map<String, R>> map(
+	static <V, R extends @Nullable Object> ReversibleArgumentDefinition<Map<String, ? extends @Nullable V>, Map<String, R>> map(
 			String name, ReversibleValueValidator<V, R> valueValidator,
 			ContainerConstraints<Map<String, R>> constraints) {
 		return new ReversibleArgumentDefinition<>(ArgumentDefinition.map(name, valueValidator, constraints),
@@ -206,7 +206,7 @@ record ReversibleArgumentDefinition<A, R extends @Nullable Object> (ArgumentDefi
 	 * Returns the definition of the rest of the properties, as
 	 * {@link ArgumentDefinition#rest(ValueValidator)} does.
 	 */
-	static <V, R extends @Nullable Object> ReversibleArgumentDefinition<Map<String, ? extends V>, Map<String, R>> rest(
+	static <V, R extends @Nullable Object> ReversibleArgumentDefinition<Map<String, ? extends @Nullable V>, Map<String, R>> rest(
 			ReversibleValueValidator<V, R> valueValidator) {
 		return new ReversibleArgumentDefinition<>(ArgumentDefinition.rest(valueValidator),
 				valuesOf(reverseOf(valueValidator)));
