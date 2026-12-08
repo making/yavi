@@ -1663,8 +1663,8 @@ public sealed class Arguments2ValidatorBuilder<A1, A2, R1 extends @Nullable Obje
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <T extends @Nullable Object> Arguments3ValidatorBuilder.Modifiable<A1, A2, Map<String, Object>, R1, R2, T> _embedded(
-			ValueValidator<? super Map<String, Object>, T> validator) {
+	public <T extends @Nullable Object> Arguments3ValidatorBuilder.Modifiable<A1, A2, Map<String, ? extends @Nullable Object>, R1, R2, T> _embedded(
+			ValueValidator<? super Map<String, ? extends @Nullable Object>, T> validator) {
 		return new Arguments3ValidatorBuilder.Modifiable<>(this.d1, this.d2, ArgumentDefinition.embedded(validator));
 	}
 

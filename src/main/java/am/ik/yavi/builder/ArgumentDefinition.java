@@ -339,17 +339,19 @@ record ArgumentDefinition<A, R extends @Nullable Object> (@Nullable String name,
 	 * map only.
 	 */
 	@SuppressWarnings("unchecked")
-	static <R extends @Nullable Object> ArgumentDefinition<Map<String, Object>, R> embedded(
-			ValueValidator<? super Map<String, Object>, R> validator) {
-		final ValueValidator<Map<String, Object>, R> ofMap = (ValueValidator<Map<String, Object>, R>) validator;
+	static <R extends @Nullable Object> ArgumentDefinition<Map<String, ? extends @Nullable Object>, R> embedded(
+			ValueValidator<? super Map<String, ? extends @Nullable Object>, R> validator) {
+		final ValueValidator<Map<String, ? extends @Nullable Object>, R> ofMap = (ValueValidator<Map<String, ? extends @Nullable Object>, R>) validator;
 		Function<InputReader<Object>, ValueValidator<Object, R>> untyped;
 		try {
 			ofMap.readingWith(InputReader.ofJdkTypes());
 			untyped = reader -> ofMap.readingWith(reader);
 		}
 		catch (UnsupportedOperationException e) {
-			final ValueValidator<Object, R> checked = ofMap.untyped((Class<Map<String, Object>>) (Class<?>) Map.class,
-					value -> InputReader.ofJdkTypes().isObject(value) ? (Map<String, Object>) value : null);
+			final ValueValidator<Object, R> checked = ofMap.untyped(
+					(Class<Map<String, ? extends @Nullable Object>>) (Class<?>) Map.class,
+					value -> InputReader.ofJdkTypes().isObject(value) ? (Map<String, ? extends @Nullable Object>) value
+							: null);
 			untyped = reader -> checked.readingWith(reader);
 		}
 		return new ArgumentDefinition<>(null, ofMap, untyped, Source.OBJECT, false);

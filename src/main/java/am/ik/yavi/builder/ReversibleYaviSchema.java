@@ -1680,8 +1680,8 @@ public final class ReversibleYaviSchema
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <T extends @Nullable Object> ReversibleArguments1ValidatorBuilder.Modifiable<Map<String, Object>, T> _embedded(
-			ReversibleValueValidator<Map<String, Object>, T> validator) {
+	public <T extends @Nullable Object> ReversibleArguments1ValidatorBuilder.Modifiable<Map<String, ? extends @Nullable Object>, T> _embedded(
+			ReversibleValueValidator<Map<String, ? extends @Nullable Object>, T> validator) {
 		return new ReversibleArguments1ValidatorBuilder.Modifiable<>(ReversibleArgumentDefinition.embedded(validator));
 	}
 

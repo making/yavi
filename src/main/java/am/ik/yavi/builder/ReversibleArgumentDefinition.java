@@ -197,8 +197,8 @@ record ReversibleArgumentDefinition<A, R extends @Nullable Object> (ArgumentDefi
 	 * Returns the definition of an argument that is read from the map itself, as
 	 * {@link ArgumentDefinition#embedded} does.
 	 */
-	static <R extends @Nullable Object> ReversibleArgumentDefinition<Map<String, Object>, R> embedded(
-			ReversibleValueValidator<Map<String, Object>, R> validator) {
+	static <R extends @Nullable Object> ReversibleArgumentDefinition<Map<String, ? extends @Nullable Object>, R> embedded(
+			ReversibleValueValidator<Map<String, ? extends @Nullable Object>, R> validator) {
 		return new ReversibleArgumentDefinition<>(ArgumentDefinition.embedded(validator), reverseOf(validator));
 	}
 

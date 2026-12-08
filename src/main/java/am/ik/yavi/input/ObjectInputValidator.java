@@ -31,8 +31,8 @@ import am.ik.yavi.core.ViolationMessage;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Validates a {@code Map<String, Object>}, such as a parsed JSON object, and creates an
- * object from its values.
+ * Validates a {@code Map<String, Object>} whose values may be {@code null}, such as a
+ * parsed JSON object, and creates an object from its values.
  *
  * <p>
  * Every property is read from the map by its name, checked against the type it must
@@ -151,7 +151,7 @@ import org.jspecify.annotations.Nullable;
  *     ._integer("age", c -> c.greaterThanOrEqual(0))
  *     ._string("nickname").optional()
  *     .fromMapReversible(User::new, User::email, User::age, User::nickname);
- * Map<String, Object> map = validator.toMap(user); // {email=..., age=30, nickname=null}
+ * Map<String, @Nullable Object> map = validator.toMap(user); // {email=..., age=30, nickname=null}
  * }</pre>
  *
  * @param <X> the type of the created object
@@ -161,7 +161,7 @@ import org.jspecify.annotations.Nullable;
  * read from an input
  */
 public sealed class ObjectInputValidator<X extends @Nullable Object> implements
-		ValueValidator<Map<String, Object>, X>permits ObjectInputValidator.IgnoringUnknown,ObjectInputValidator.Reversible {
+		ValueValidator<Map<String, ? extends @Nullable Object>, X>permits ObjectInputValidator.IgnoringUnknown,ObjectInputValidator.Reversible {
 
 	private final List<Part<?>> parts;
 
@@ -765,7 +765,7 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 	 * @see PropertyView
 	 */
 	public static sealed class Reversible<X> extends ObjectInputValidator<X>
-			implements ReversibleValueValidator<Map<String, Object>, X> {
+			implements ReversibleValueValidator<Map<String, ? extends @Nullable Object>, X> {
 
 		private final List<ReversiblePart<? super X, ?>> written;
 
@@ -793,7 +793,7 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 		 * @throws IllegalArgumentException if the object holds a property twice, as a
 		 * rest that has a property of the validator does
 		 */
-		public Map<String, Object> toMap(X object) {
+		public Map<String, @Nullable Object> toMap(X object) {
 			return this.shown.toMap(object);
 		}
 
@@ -881,7 +881,7 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 		 * Returns the map of the given object. A property whose name the given predicate
 		 * rejects may be left out, and its accessor is not called then.
 		 */
-		private Map<String, Object> write(X object, Predicate<String> names) {
+		private Map<String, @Nullable Object> write(X object, Predicate<String> names) {
 			final List<Part<?>> parts = this.parts();
 			final Map<String, @Nullable Object> map = new LinkedHashMap<>();
 			for (int i = 0; i < parts.size(); i++) {
@@ -929,7 +929,7 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 					}
 				}
 			}
-			return nonNullValues(map);
+			return map;
 		}
 
 		final List<ReversiblePart<? super X, ?>> written() {
@@ -943,12 +943,6 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 			map.put(name, value);
 		}
 
-		// the map that a validator reads may hold null, although its type does not say so
-		@SuppressWarnings({ "unchecked", "NullAway" })
-		private static Map<String, Object> nonNullValues(Map<String, @Nullable Object> map) {
-			return (Map<String, Object>) (Map<String, ?>) map;
-		}
-
 		/**
 		 * Returns the map that this validator reads the given object from, with every
 		 * property: this is {@link #toMap(Object)} with the properties that are withheld,
@@ -959,7 +953,7 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 		 * @throws IllegalArgumentException as {@link #toMap(Object)} does
 		 */
 		@Override
-		public Map<String, Object> reverse(X object) {
+		public Map<String, @Nullable Object> reverse(X object) {
 			return this.write(object, name -> true);
 		}
 
@@ -1133,7 +1127,7 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 	}
 
 	@Override
-	public Validated<X> validate(@Nullable Map<String, Object> input, Locale locale,
+	public Validated<X> validate(@Nullable Map<String, ? extends @Nullable Object> input, Locale locale,
 			ConstraintContext constraintContext) {
 		return this.reading.validate(input, locale, constraintContext);
 	}
@@ -1323,7 +1317,8 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 		 */
 		@SuppressWarnings("unchecked")
 		private Object projection(N object, Predicate<String> names) {
-			return this.reader == InputReader.ofJdkTypes() ? Projection.of((Map<String, Object>) object, names)
+			return this.reader == InputReader.ofJdkTypes()
+					? Projection.of((Map<String, ? extends @Nullable Object>) object, names)
 					: new Projection<>(object, names);
 		}
 

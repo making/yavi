@@ -175,7 +175,7 @@ class ReversibleValidatorTest {
 		assertThat(ofExample.validate(ofExample.reverse(new Email("a@example.org"))).errors())
 			.extracting(ConstraintViolation::name)
 			.containsExactly("domain", "length");
-		final Map<String, Object> map = employeeValidator.toMap(employee);
+		final Map<String, @Nullable Object> map = employeeValidator.toMap(employee);
 		// the properties in their order, embedded ones and the rest in the same map
 		assertThat(map).containsExactly(entry("id", 1), entry("first_name", "Taro"), entry("last_name", "Yamada"),
 				entry("dept_name", "Sales"), entry("dept_code", "S1"), entry("email", "taro@example.com"),
@@ -203,7 +203,7 @@ class ReversibleValidatorTest {
 		final Employee empty = new Employee(2, new UserName("Hanako", "Sato"), null, new Email("hanako@example.com"),
 				Optional.empty(), Role.USER, LocalDate.of(2025, 1, 1), List.of(), List.of(), List.of(), Map.of(),
 				Presence.absent(), null, false, Map.of());
-		final Map<String, Object> written = employeeValidator.toMap(empty);
+		final Map<String, @Nullable Object> written = employeeValidator.toMap(empty);
 		assertThat(written).containsExactly(entry("id", 2), entry("first_name", "Hanako"), entry("last_name", "Sato"),
 				entry("dept_name", null), entry("dept_code", null), entry("email", "hanako@example.com"),
 				entry("nickname", null), entry("role", "USER"), entry("joined", LocalDate.of(2025, 1, 1)),
@@ -577,7 +577,7 @@ class ReversibleValidatorTest {
 				.update()).isEqualTo(1);
 		}
 		// a driver that holds a date or a time as a type of java.sql
-		final Map<String, Object> row = eventValidator.toMap(events.get(0));
+		final Map<String, @Nullable Object> row = eventValidator.toMap(events.get(0));
 		row.put("event_day", java.sql.Date.valueOf(events.get(0).day()));
 		row.put("start_time", java.sql.Time.valueOf(events.get(0).start()));
 		row.put("created_at", java.sql.Timestamp.valueOf(events.get(0).createdAt()));
