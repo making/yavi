@@ -292,6 +292,11 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${maven-surefire-plugin.version}</version>
                 <configuration>
+                    <!-- The tests run on the class path as an unnamed module even though the
+                         artifact has a module descriptor. compile-testing compiles sources
+                         against the system class path, and the annotation processor is
+                         loaded from there as well. -->
+                    <useModulePath>false</useModulePath>
                     <!-- compile-testing instantiates javac in-process and needs access to
                          the com.sun.tools.javac internals, which are encapsulated since JDK 16. -->
                     <argLine>@{argLine} --add-exports jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-exports jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED --add-exports jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED --add-exports jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED --add-exports jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED --add-exports jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED ${test.argLine}</argLine>

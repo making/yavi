@@ -610,3 +610,24 @@ final Arguments4Validator<UserService, String, String, Integer, User> validator 
     )
     .build();
 ```
+
+## In a modular project
+
+YAVI is the JPMS module `am.ik.yavi`, and the processor is provided by that module. The
+generated classes refer to `org.jspecify.annotations.Nullable`, so a modular project
+adds JSpecify as well:
+
+```java
+module com.example {
+
+    requires am.ik.yavi;
+    requires static org.jspecify;
+}
+```
+
+The processor is discovered from the annotation processor path. To load it from the
+module path instead, put YAVI on the processor module path, for example:
+
+```
+javac --module-path target/classes --processor-module-path path/to/yavi.jar ...
+```
