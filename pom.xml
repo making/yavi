@@ -37,6 +37,7 @@
         <central.publish.server-id>central</central.publish.server-id>
         <central.publish.wait-until>published</central.publish.wait-until>
         <central.publish.wait-max-time>1800</central.publish.wait-max-time>
+        <central.publish.snapshots-url>https://central.sonatype.com/repository/maven-snapshots/</central.publish.snapshots-url>
         <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
         <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
         <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
@@ -346,6 +347,7 @@
                 <configuration>
                     <publishingServerId>${central.publish.server-id}</publishingServerId>
                     <centralBaseUrl>${central.publish.url}</centralBaseUrl>
+                    <centralSnapshotsUrl>${central.publish.snapshots-url}</centralSnapshotsUrl>
                     <autoPublish>true</autoPublish>
                     <waitUntil>${central.publish.wait-until}</waitUntil>
                     <waitMaxTime>${central.publish.wait-max-time}</waitMaxTime>
@@ -471,6 +473,7 @@
                 <central.publish.server-id>kagami</central.publish.server-id>
                 <central.publish.wait-until>published</central.publish.wait-until>
                 <central.publish.wait-max-time>10800</central.publish.wait-max-time>
+                <central.publish.snapshots-url>${env.KAGAMI_PUBLISH_URL}/api/v1/publisher/snapshots</central.publish.snapshots-url>
             </properties>
         </profile>
     </profiles>
