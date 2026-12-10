@@ -67,7 +67,7 @@ jobs:
     - uses: actions/checkout@v7
     - name: Import Secrets
       id: secrets
-      uses: hashicorp/vault-action@v4.0.0
+      uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
       with:
         exportToken: true
         method: jwt
@@ -76,6 +76,8 @@ jobs:
         secrets: |
           kv/data/cicd/maven_central username | MAVEN_CENTRAL_USERNAME ;
           kv/data/cicd/maven_central password | MAVEN_CENTRAL_PASSWORD ;
+          kv/data/cicd/kagami url | KAGAMI_PUBLISH_URL ;
+          kv/data/cicd/kagami token | KAGAMI_PUBLISH_TOKEN ;
           kv/data/cicd/gpg secring | GPG_SECRING ;
           kv/data/cicd/gpg passphrase | GPG_PASSPHRASE ;
     - name: Set up JDK 21
@@ -87,17 +89,29 @@ jobs:
         gpg-private-key: ${{ steps.secrets.outputs.GPG_SECRING }}
         gpg-passphrase: ${{ steps.secrets.outputs.GPG_PASSPHRASE }}
     - name: Generates Maven Settings
-      uses: s4u/maven-settings-action@v4.0.0
+      uses: s4u/maven-settings-action@894661b3ddae382f1ae8edbeab60987e08cf0788 # v4.0.0
       with:
         servers: |
           [{
               "id": "central",
               "username": "${{ steps.secrets.outputs.MAVEN_CENTRAL_USERNAME }}",
               "password": "${{ steps.secrets.outputs.MAVEN_CENTRAL_PASSWORD }}"
+          }, {
+              "id": "kagami",
+              "username": "ci",
+              "password": "${{ steps.secrets.outputs.KAGAMI_PUBLISH_TOKEN }}"
           }]
-    - name: Deploy to Maven Central
+    - name: Deploy
+      env:
+        # An empty value means publish directly to Maven Central instead of Kagami.
+        KAGAMI_PUBLISH_URL: ${{ steps.secrets.outputs.KAGAMI_PUBLISH_URL }}
       run: |
         set -e
+        # An empty variable would activate the publish-via-kagami profile with an empty
+        # base URL, so remove it instead.
+        if [ -z "${KAGAMI_PUBLISH_URL:-}" ]; then
+          unset KAGAMI_PUBLISH_URL
+        fi
         ./mvnw -V -Prelease deploy \
             -Dmaven.repository.credentialScope=id \
             --no-transfer-progress \
