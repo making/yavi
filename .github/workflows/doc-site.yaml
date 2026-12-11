@@ -124,6 +124,36 @@ jobs:
         echo "$PWD/binaryen-version_${{ env.BINARYEN_VERSION }}/bin" >> "$GITHUB_PATH"
         # LD_LIBRARY_PATH is unset on a fresh runner; `${VAR:-}` keeps `set -u` happy.
         echo "LD_LIBRARY_PATH=$PWD/binaryen-version_${{ env.BINARYEN_VERSION }}/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+    - name: Import Secrets
+      id: secrets
+      # A Vault outage must not fail every build: the next step falls back to
+      # resolving artifacts from Maven Central directly when the URL is missing.
+      continue-on-error: true
+      uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
+      with:
+        method: jwt
+        url: ${{ secrets.VAULT_ADDR }}
+        role: cicd
+        secrets: |
+          kv/data/cicd/kagami url | KAGAMI_URL ;
+    - name: Route Maven Central through Kagami
+      if: steps.secrets.outputs.KAGAMI_URL != ''
+      env:
+        KAGAMI_URL: ${{ steps.secrets.outputs.KAGAMI_URL }}
+      run: |
+        mkdir -p "$HOME/.m2"
+        cat > "$HOME/.m2/settings.xml" <<EOF
+        <settings>
+          <mirrors>
+            <mirror>
+              <id>kagami-central</id>
+              <name>Kagami Maven Central mirror</name>
+              <url>${KAGAMI_URL%/}/artifacts/central</url>
+              <mirrorOf>central</mirrorOf>
+            </mirror>
+          </mirrors>
+        </settings>
+        EOF
     - name: Build the browser runtime
       if: steps.cache.outputs.cache-hit != 'true'
       run: |
@@ -205,6 +235,36 @@ jobs:
         java-version: '21'
         distribution: 'liberica'
         cache: maven
+    - name: Import Secrets
+      id: secrets
+      # A Vault outage must not fail every build: the next step falls back to
+      # resolving artifacts from Maven Central directly when the URL is missing.
+      continue-on-error: true
+      uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
+      with:
+        method: jwt
+        url: ${{ secrets.VAULT_ADDR }}
+        role: cicd
+        secrets: |
+          kv/data/cicd/kagami url | KAGAMI_URL ;
+    - name: Route Maven Central through Kagami
+      if: steps.secrets.outputs.KAGAMI_URL != ''
+      env:
+        KAGAMI_URL: ${{ steps.secrets.outputs.KAGAMI_URL }}
+      run: |
+        mkdir -p "$HOME/.m2"
+        cat > "$HOME/.m2/settings.xml" <<EOF
+        <settings>
+          <mirrors>
+            <mirror>
+              <id>kagami-central</id>
+              <name>Kagami Maven Central mirror</name>
+              <url>${KAGAMI_URL%/}/artifacts/central</url>
+              <mirrorOf>central</mirrorOf>
+            </mirror>
+          </mirrors>
+        </settings>
+        EOF
     - name: Unit Tests
       run: ./mvnw -V --no-transfer-progress -f doc-site/pom.xml test
     - name: Build the generator

@@ -26,6 +26,9 @@ jobs:
     strategy:
       matrix:
         java: [21.x, 25.x]
+    permissions:
+      id-token: write
+      contents: read
     steps:
     - uses: actions/checkout@v7
     - name: Set up JDK ${{ matrix.java }}
@@ -34,6 +37,36 @@ jobs:
         java-version: ${{ matrix.java }}
         distribution: 'liberica'
         cache: maven
+    - name: Import Secrets
+      id: secrets
+      # A Vault outage must not fail every build: the next step falls back to
+      # resolving artifacts from Maven Central directly when the URL is missing.
+      continue-on-error: true
+      uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
+      with:
+        method: jwt
+        url: ${{ secrets.VAULT_ADDR }}
+        role: cicd
+        secrets: |
+          kv/data/cicd/kagami url | KAGAMI_URL ;
+    - name: Route Maven Central through Kagami
+      if: steps.secrets.outputs.KAGAMI_URL != ''
+      env:
+        KAGAMI_URL: ${{ steps.secrets.outputs.KAGAMI_URL }}
+      run: |
+        mkdir -p "$HOME/.m2"
+        cat > "$HOME/.m2/settings.xml" <<EOF
+        <settings>
+          <mirrors>
+            <mirror>
+              <id>kagami-central</id>
+              <name>Kagami Maven Central mirror</name>
+              <url>${KAGAMI_URL%/}/artifacts/central</url>
+              <mirrorOf>central</mirrorOf>
+            </mirror>
+          </mirrors>
+        </settings>
+        EOF
     - name: Unit Tests
       if: matrix.java != '21.x'
       run: ./mvnw -V --no-transfer-progress clean test
@@ -47,6 +80,9 @@ jobs:
   # the model. An early-access build may break, so the deployment does not wait for this job.
   test-jdk-ea:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     steps:
     - uses: actions/checkout@v7
     - name: Set up JDK 28 (early access)
@@ -54,6 +90,36 @@ jobs:
       with:
         website: jdk.java.net
         release: 28
+    - name: Import Secrets
+      id: secrets
+      # A Vault outage must not fail every build: the next step falls back to
+      # resolving artifacts from Maven Central directly when the URL is missing.
+      continue-on-error: true
+      uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
+      with:
+        method: jwt
+        url: ${{ secrets.VAULT_ADDR }}
+        role: cicd
+        secrets: |
+          kv/data/cicd/kagami url | KAGAMI_URL ;
+    - name: Route Maven Central through Kagami
+      if: steps.secrets.outputs.KAGAMI_URL != ''
+      env:
+        KAGAMI_URL: ${{ steps.secrets.outputs.KAGAMI_URL }}
+      run: |
+        mkdir -p "$HOME/.m2"
+        cat > "$HOME/.m2/settings.xml" <<EOF
+        <settings>
+          <mirrors>
+            <mirror>
+              <id>kagami-central</id>
+              <name>Kagami Maven Central mirror</name>
+              <url>${KAGAMI_URL%/}/artifacts/central</url>
+              <mirrorOf>central</mirrorOf>
+            </mirror>
+          </mirrors>
+        </settings>
+        EOF
     - name: Unit Tests
       run: ./mvnw -V --no-transfer-progress clean test
   deploy:
@@ -76,7 +142,7 @@ jobs:
         secrets: |
           kv/data/cicd/maven_central username | MAVEN_CENTRAL_USERNAME ;
           kv/data/cicd/maven_central password | MAVEN_CENTRAL_PASSWORD ;
-          kv/data/cicd/kagami url | KAGAMI_PUBLISH_URL ;
+          kv/data/cicd/kagami url | KAGAMI_URL ;
           kv/data/cicd/kagami token | KAGAMI_PUBLISH_TOKEN ;
           kv/data/cicd/gpg secring | GPG_SECRING ;
           kv/data/cicd/gpg passphrase | GPG_PASSPHRASE ;
@@ -88,9 +154,22 @@ jobs:
         cache: maven
         gpg-private-key: ${{ steps.secrets.outputs.GPG_SECRING }}
         gpg-passphrase: ${{ steps.secrets.outputs.GPG_PASSPHRASE }}
+    - name: Route Maven Central through Kagami
+      id: kagami
+      env:
+        KAGAMI_URL: ${{ steps.secrets.outputs.KAGAMI_URL }}
+      run: |
+        # An empty URL means publishing, and resolving, directly to Maven Central.
+        if [ -z "${KAGAMI_URL:-}" ]; then
+          echo 'mirrors=[]' >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        printf 'mirrors=[{"id":"kagami-central","name":"Kagami Maven Central mirror","url":"%s/artifacts/central","mirrorOf":"central"}]\n' \
+          "${KAGAMI_URL%/}" >> "$GITHUB_OUTPUT"
     - name: Generates Maven Settings
       uses: s4u/maven-settings-action@894661b3ddae382f1ae8edbeab60987e08cf0788 # v4.0.0
       with:
+        mirrors: ${{ steps.kagami.outputs.mirrors }}
         servers: |
           [{
               "id": "central",
@@ -104,13 +183,13 @@ jobs:
     - name: Deploy
       env:
         # An empty value means publish directly to Maven Central instead of Kagami.
-        KAGAMI_PUBLISH_URL: ${{ steps.secrets.outputs.KAGAMI_PUBLISH_URL }}
+        KAGAMI_URL: ${{ steps.secrets.outputs.KAGAMI_URL }}
       run: |
         set -e
         # An empty variable would activate the publish-via-kagami profile with an empty
         # base URL, so remove it instead.
-        if [ -z "${KAGAMI_PUBLISH_URL:-}" ]; then
-          unset KAGAMI_PUBLISH_URL
+        if [ -z "${KAGAMI_URL:-}" ]; then
+          unset KAGAMI_URL
         fi
         ./mvnw -V -Prelease deploy \
             -Dmaven.repository.credentialScope=id \

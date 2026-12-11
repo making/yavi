@@ -31,7 +31,7 @@
         <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
         <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
         <!-- Publish target. The publish-via-kagami profile overrides these when
-             KAGAMI_PUBLISH_URL is set, so CI publishes through Kagami and waits for the
+             KAGAMI_URL is set, so CI publishes through Kagami and waits for the
              actual publish there. -->
         <central.publish.url>https://central.sonatype.com</central.publish.url>
         <central.publish.server-id>central</central.publish.server-id>
@@ -459,21 +459,21 @@
             </build>
         </profile>
         <profile>
-            <!-- Publish through Kagami when KAGAMI_PUBLISH_URL is set. The build still
+            <!-- Publish through Kagami when KAGAMI_URL is set. The build still
                  waits until the deployment is published, but Kagami absorbs the Central
                  throttling asynchronously, so allow a much longer wait than the default. -->
             <id>publish-via-kagami</id>
             <activation>
                 <property>
-                    <name>env.KAGAMI_PUBLISH_URL</name>
+                    <name>env.KAGAMI_URL</name>
                 </property>
             </activation>
             <properties>
-                <central.publish.url>${env.KAGAMI_PUBLISH_URL}</central.publish.url>
+                <central.publish.url>${env.KAGAMI_URL}</central.publish.url>
                 <central.publish.server-id>kagami</central.publish.server-id>
                 <central.publish.wait-until>published</central.publish.wait-until>
                 <central.publish.wait-max-time>10800</central.publish.wait-max-time>
-                <central.publish.snapshots-url>${env.KAGAMI_PUBLISH_URL}/api/v1/publisher/snapshots</central.publish.snapshots-url>
+                <central.publish.snapshots-url>${env.KAGAMI_URL}/api/v1/publisher/snapshots</central.publish.snapshots-url>
             </properties>
         </profile>
     </profiles>
