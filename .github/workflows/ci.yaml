@@ -67,6 +67,7 @@ jobs:
           </mirrors>
         </settings>
         EOF
+        echo "MVNW_REPOURL=${KAGAMI_URL%/}/artifacts/central" >> "$GITHUB_ENV"
     - name: Unit Tests
       if: matrix.java != '21.x'
       run: ./mvnw -V --no-transfer-progress clean test
@@ -120,6 +121,7 @@ jobs:
           </mirrors>
         </settings>
         EOF
+        echo "MVNW_REPOURL=${KAGAMI_URL%/}/artifacts/central" >> "$GITHUB_ENV"
     - name: Unit Tests
       run: ./mvnw -V --no-transfer-progress clean test
   deploy:
@@ -166,6 +168,7 @@ jobs:
         fi
         printf 'mirrors=[{"id":"kagami-central","name":"Kagami Maven Central mirror","url":"%s/artifacts/central","mirrorOf":"central"}]\n' \
           "${KAGAMI_URL%/}" >> "$GITHUB_OUTPUT"
+        echo "MVNW_REPOURL=${KAGAMI_URL%/}/artifacts/central" >> "$GITHUB_ENV"
     - name: Generates Maven Settings
       uses: s4u/maven-settings-action@894661b3ddae382f1ae8edbeab60987e08cf0788 # v4.0.0
       with:

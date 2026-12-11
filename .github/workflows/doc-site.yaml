@@ -154,6 +154,7 @@ jobs:
           </mirrors>
         </settings>
         EOF
+        echo "MVNW_REPOURL=${KAGAMI_URL%/}/artifacts/central" >> "$GITHUB_ENV"
     - name: Build the browser runtime
       if: steps.cache.outputs.cache-hit != 'true'
       run: |
@@ -265,6 +266,7 @@ jobs:
           </mirrors>
         </settings>
         EOF
+        echo "MVNW_REPOURL=${KAGAMI_URL%/}/artifacts/central" >> "$GITHUB_ENV"
     - name: Unit Tests
       run: ./mvnw -V --no-transfer-progress -f doc-site/pom.xml test
     - name: Build the generator
