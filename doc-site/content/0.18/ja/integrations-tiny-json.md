@@ -15,7 +15,7 @@ YAVI は tiny-json に依存せず、tiny-json は yavi をオプションの依
 <dependency>
     <groupId>am.ik.yavi</groupId>
     <artifactId>yavi</artifactId>
-    <version>0.18.3</version>
+    <version>{{yavi_release}}</version>
 </dependency>
 ```
 

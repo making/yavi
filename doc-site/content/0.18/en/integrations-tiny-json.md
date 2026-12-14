@@ -15,7 +15,7 @@ YAVI has no dependency on tiny-json, and tiny-json has yavi as an optional depen
 <dependency>
     <groupId>am.ik.yavi</groupId>
     <artifactId>yavi</artifactId>
-    <version>0.18.3</version>
+    <version>{{yavi_release}}</version>
 </dependency>
 ```
 
