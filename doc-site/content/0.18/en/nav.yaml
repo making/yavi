@@ -59,6 +59,8 @@ sections:
         title: Spring
       - file: integrations-jackson.md
         title: Jackson
+      - file: integrations-tiny-json.md
+        title: tiny-json
       - file: integrations-kotlin.md
         title: Kotlin
       - file: integrations-nullaway.md
