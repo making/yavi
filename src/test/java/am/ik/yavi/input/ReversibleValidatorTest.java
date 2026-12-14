@@ -18,6 +18,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import am.ik.json.Json;
+import am.ik.json.yavi.TinyJsonWriter;
 import am.ik.yavi.core.ConstraintViolation;
 import am.ik.yavi.core.Presence;
 import am.ik.yavi.core.ReversibleValueValidator;
