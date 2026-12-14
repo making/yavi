@@ -98,6 +98,19 @@ class TinyJsonWebConfig implements WebMvcConfigurer {
 }
 ```
 
+リバーシブルなスキーマは、リクエストの読み取りとオブジェクトの書き戻しでプロパティを一度だけ定義します。
+
+```java
+public record Person(String name, int age) {
+
+    static final ObjectInputValidator.Reversible<Person> VALIDATOR = Yavi.reversibleSchema()
+            ._string("name", c -> c.notBlank())
+            ._integer("age", c -> c.positive())
+            .fromMapReversible(Person::new, Person::name, Person::age);
+
+}
+```
+
 コントローラーはスキーマでリクエストを読み取り、生成したオブジェクトを書き戻します。
 
 ```java

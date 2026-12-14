@@ -98,6 +98,19 @@ class TinyJsonWebConfig implements WebMvcConfigurer {
 }
 ```
 
+A reversible schema names the properties once, for reading the request and writing the object back:
+
+```java
+public record Person(String name, int age) {
+
+    static final ObjectInputValidator.Reversible<Person> VALIDATOR = Yavi.reversibleSchema()
+            ._string("name", c -> c.notBlank())
+            ._integer("age", c -> c.positive())
+            .fromMapReversible(Person::new, Person::name, Person::age);
+
+}
+```
+
 The controller reads the request with the schema and writes the created object back:
 
 ```java
