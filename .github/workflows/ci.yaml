@@ -37,11 +37,22 @@ jobs:
         java-version: ${{ matrix.java }}
         distribution: 'liberica'
         cache: maven
-    - name: Import Secrets
-      id: secrets
+    - name: Resolve Kagami URL
+      id: kagami_url
       # A KAGAMI_URL repository secret takes precedence over Vault so that pull
       # requests, which cannot authenticate to Vault, can still use Kagami.
-      if: secrets.KAGAMI_URL == ''
+      env:
+        SECRET_KAGAMI_URL: ${{ secrets.KAGAMI_URL }}
+      run: |
+        if [ -n "${SECRET_KAGAMI_URL:-}" ]; then
+          echo "KAGAMI_URL=${SECRET_KAGAMI_URL%/}" >> "$GITHUB_ENV"
+          echo "source=secret" >> "$GITHUB_OUTPUT"
+        else
+          echo "source=vault" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Import Secrets
+      id: secrets
+      if: steps.kagami_url.outputs.source == 'vault'
       # A Vault outage must not fail every build: the next step falls back to
       # resolving artifacts from Maven Central directly when the URL is missing.
       continue-on-error: true
@@ -53,10 +64,13 @@ jobs:
         secrets: |
           kv/data/cicd/kagami url | KAGAMI_URL ;
     - name: Route Maven Central through Kagami
-      if: secrets.KAGAMI_URL != '' || steps.secrets.outputs.KAGAMI_URL != ''
       env:
-        KAGAMI_URL: ${{ secrets.KAGAMI_URL || steps.secrets.outputs.KAGAMI_URL }}
+        VAULT_KAGAMI_URL: ${{ steps.secrets.outputs.KAGAMI_URL }}
       run: |
+        KAGAMI_URL="${KAGAMI_URL:-${VAULT_KAGAMI_URL:-}}"
+        if [ -z "${KAGAMI_URL}" ]; then
+          exit 0
+        fi
         mkdir -p "$HOME/.m2"
         cat > "$HOME/.m2/settings.xml" <<EOF
         <settings>
@@ -94,10 +108,22 @@ jobs:
       with:
         website: jdk.java.net
         release: 28
+    - name: Resolve Kagami URL
+      id: kagami_url
+      # A KAGAMI_URL repository secret takes precedence over Vault so that pull
+      # requests, which cannot authenticate to Vault, can still use Kagami.
+      env:
+        SECRET_KAGAMI_URL: ${{ secrets.KAGAMI_URL }}
+      run: |
+        if [ -n "${SECRET_KAGAMI_URL:-}" ]; then
+          echo "KAGAMI_URL=${SECRET_KAGAMI_URL%/}" >> "$GITHUB_ENV"
+          echo "source=secret" >> "$GITHUB_OUTPUT"
+        else
+          echo "source=vault" >> "$GITHUB_OUTPUT"
+        fi
     - name: Import Secrets
       id: secrets
-      # A KAGAMI_URL repository secret takes precedence over Vault.
-      if: secrets.KAGAMI_URL == ''
+      if: steps.kagami_url.outputs.source == 'vault'
       # A Vault outage must not fail every build: the next step falls back to
       # resolving artifacts from Maven Central directly when the URL is missing.
       continue-on-error: true
@@ -109,10 +135,13 @@ jobs:
         secrets: |
           kv/data/cicd/kagami url | KAGAMI_URL ;
     - name: Route Maven Central through Kagami
-      if: secrets.KAGAMI_URL != '' || steps.secrets.outputs.KAGAMI_URL != ''
       env:
-        KAGAMI_URL: ${{ secrets.KAGAMI_URL || steps.secrets.outputs.KAGAMI_URL }}
+        VAULT_KAGAMI_URL: ${{ steps.secrets.outputs.KAGAMI_URL }}
       run: |
+        KAGAMI_URL="${KAGAMI_URL:-${VAULT_KAGAMI_URL:-}}"
+        if [ -z "${KAGAMI_URL}" ]; then
+          exit 0
+        fi
         mkdir -p "$HOME/.m2"
         cat > "$HOME/.m2/settings.xml" <<EOF
         <settings>
