@@ -126,6 +126,9 @@ jobs:
         echo "LD_LIBRARY_PATH=$PWD/binaryen-version_${{ env.BINARYEN_VERSION }}/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
     - name: Import Secrets
       id: secrets
+      # A KAGAMI_URL repository secret takes precedence over Vault so that pull
+      # requests, which cannot authenticate to Vault, can still use Kagami.
+      if: secrets.KAGAMI_URL == ''
       # A Vault outage must not fail every build: the next step falls back to
       # resolving artifacts from Maven Central directly when the URL is missing.
       continue-on-error: true
@@ -137,9 +140,9 @@ jobs:
         secrets: |
           kv/data/cicd/kagami url | KAGAMI_URL ;
     - name: Route Maven Central through Kagami
-      if: steps.secrets.outputs.KAGAMI_URL != ''
+      if: secrets.KAGAMI_URL != '' || steps.secrets.outputs.KAGAMI_URL != ''
       env:
-        KAGAMI_URL: ${{ steps.secrets.outputs.KAGAMI_URL }}
+        KAGAMI_URL: ${{ secrets.KAGAMI_URL || steps.secrets.outputs.KAGAMI_URL }}
       run: |
         mkdir -p "$HOME/.m2"
         cat > "$HOME/.m2/settings.xml" <<EOF
@@ -238,6 +241,9 @@ jobs:
         cache: maven
     - name: Import Secrets
       id: secrets
+      # A KAGAMI_URL repository secret takes precedence over Vault so that pull
+      # requests, which cannot authenticate to Vault, can still use Kagami.
+      if: secrets.KAGAMI_URL == ''
       # A Vault outage must not fail every build: the next step falls back to
       # resolving artifacts from Maven Central directly when the URL is missing.
       continue-on-error: true
@@ -249,9 +255,9 @@ jobs:
         secrets: |
           kv/data/cicd/kagami url | KAGAMI_URL ;
     - name: Route Maven Central through Kagami
-      if: steps.secrets.outputs.KAGAMI_URL != ''
+      if: secrets.KAGAMI_URL != '' || steps.secrets.outputs.KAGAMI_URL != ''
       env:
-        KAGAMI_URL: ${{ steps.secrets.outputs.KAGAMI_URL }}
+        KAGAMI_URL: ${{ secrets.KAGAMI_URL || steps.secrets.outputs.KAGAMI_URL }}
       run: |
         mkdir -p "$HOME/.m2"
         cat > "$HOME/.m2/settings.xml" <<EOF
