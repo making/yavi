@@ -492,7 +492,8 @@ class CharSequenceConstraintTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "1.1.1.1.1", "0:0:0:0:0:0:0:Z" })
+	@ValueSource(
+			strings = { "1.1.1.1.1", "0:0:0:0:0:0:0:Z", "1:2:3:4:5:6:7:+8", "::+1", "1::-0", "::\uFF21", "::\u0661" })
 	void invalidIpv6(String value) {
 		final Predicate<String> predicate = retrievePredicate(c -> c.ipv6());
 		assertThat(predicate.test(value)).isFalse();
