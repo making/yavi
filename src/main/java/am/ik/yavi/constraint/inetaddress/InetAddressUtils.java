@@ -34,15 +34,11 @@ public class InetAddressUtils {
 
 	private static final int MAX_BYTE = 128;
 
-	private static final int MAX_UNSIGNED_SHORT = 0xffff;
-
-	private static final int BASE_16 = 16;
-
 	// Max number of hex groups (separated by :) in an IPV6 address
 	private static final int IPV6_MAX_HEX_GROUPS = 8;
 
-	// Max hex digits in each IPv6 group
-	private static final int IPV6_MAX_HEX_DIGITS_PER_GROUP = 4;
+	// One to four ASCII hex digits, without a sign
+	private static final Pattern IPV6_HEX_GROUP_PATTERN = Pattern.compile("[0-9a-fA-F]{1,4}");
 
 	/**
 	 * Creates an instance. The class has no state beyond the static patterns.
@@ -144,17 +140,9 @@ public class InetAddressUtils {
 					validOctets += 2;
 					continue;
 				}
-				if (octet.length() > IPV6_MAX_HEX_DIGITS_PER_GROUP) {
-					return false;
-				}
-				int octetInt = 0;
-				try {
-					octetInt = Integer.parseInt(octet, BASE_16);
-				}
-				catch (NumberFormatException e) {
-					return false;
-				}
-				if (octetInt < 0 || octetInt > MAX_UNSIGNED_SHORT) {
+				// Integer.parseInt(octet, 16) would also accept a leading sign and
+				// non-ASCII digits such as fullwidth letters
+				if (!IPV6_HEX_GROUP_PATTERN.matcher(octet).matches()) {
 					return false;
 				}
 			}
