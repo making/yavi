@@ -31,7 +31,7 @@ Add the dependency:
 <dependency>
     <groupId>am.ik.yavi</groupId>
     <artifactId>yavi</artifactId>
-    <version>0.18.3</version>
+    <version>0.18.4</version>
 </dependency>
 ```
 
