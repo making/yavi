@@ -122,7 +122,7 @@ The 0.18 result types replace the ones of 0.17:
 * `Validated#combine` returns `ValidatedCombiningN`, whose `apply` returns `Validated<R>`.
 * `Validation#apply`, `CombiningN#apply` and `Validations.apply` return `Validation<E, R>`.
 * `Validation#yieldSuccess` and `Validation#yieldFailure` are removed. Override `map`, `apply` and `combine` instead.
-* `Validation#valueNullable()` is deprecated; `value()` returns the null of a success that holds it.
+* `Validation#valueNullable()` is removed. `value()` returns the null of a success that holds it.
 * `Validated#prefixed(int)` replaces `indexed(int)`. `Validation.Success` and `Validation.Failure` are records, and `Validation.Success#value` is no longer a public field.
 
 Code that combines `Validated` results with `combine` and assigns the result to a `Validated` compiles as it is.
