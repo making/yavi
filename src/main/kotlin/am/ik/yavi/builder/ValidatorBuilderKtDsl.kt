@@ -884,10 +884,9 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @return the underlying [ValidatorBuilder]
 	 * @since 0.9.0
 	 */
-	@Suppress("UNCHECKED_CAST")
 	infix fun <N : Any> KProperty1<T, N?>.nest(block: ValidatorBuilderKt<N>.() -> Unit) =
 		validatorBuilder.nest<N>(this, this.name) {
-			ValidatorBuilderKt(it as ValidatorBuilder<N>).apply(block).validatorBuilder
+			ValidatorBuilderKt(it).apply(block).validatorBuilder
 		}
 
 	/**
@@ -903,10 +902,9 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @return the underlying [ValidatorBuilder]
 	 * @since 0.9.0
 	 */
-	@Suppress("UNCHECKED_CAST")
 	infix fun <N : Any> KProperty1<T, N?>.nestIfPresent(block: ValidatorBuilderKt<N>.() -> Unit) =
 		validatorBuilder.nestIfPresent<N>(this, this.name) {
-			ValidatorBuilderKt(it as ValidatorBuilder<N>).apply(block).validatorBuilder
+			ValidatorBuilderKt(it).apply(block).validatorBuilder
 		}
 
 	/**
@@ -946,7 +944,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 		validatorBuilder.forEach<L, E>(
 			this,
 			this.name
-		) { ValidatorBuilderKt(it as ValidatorBuilder<E>).apply(block).validatorBuilder }
+		) { ValidatorBuilderKt(it).apply(block).validatorBuilder }
 
 	/**
 	 * Adds a validator that is applied to each element of the selected collection property
@@ -985,7 +983,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 */
 	infix fun <L : Collection<E?>, E : Any> KProperty1<T, L?>.forEachIfPresent(block: ValidatorBuilderKt<E>.() -> Unit) =
 		validatorBuilder.forEachIfPresent<L, E>(this, this.name) {
-			ValidatorBuilderKt(it as ValidatorBuilder<E>).apply(
+			ValidatorBuilderKt(it).apply(
 				block
 			).validatorBuilder
 		}
@@ -1029,7 +1027,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 		validatorBuilder.forEach<K, V>(
 			this,
 			this.name
-		) { ValidatorBuilderKt(it as ValidatorBuilder<V>).apply(block).validatorBuilder }
+		) { ValidatorBuilderKt(it).apply(block).validatorBuilder }
 
 	/**
 	 * Adds a validator that is applied to each value of the selected map property when the
@@ -1070,7 +1068,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	@JvmName("forEachIfPresentMap")
 	infix fun <K : Any, V : Any> KProperty1<T, Map<out K?, V?>?>.forEachIfPresent(block: ValidatorBuilderKt<V>.() -> Unit) =
 		validatorBuilder.forEachIfPresent<K, V>(this, this.name) {
-			ValidatorBuilderKt(it as ValidatorBuilder<V>).apply(
+			ValidatorBuilderKt(it).apply(
 				block
 			).validatorBuilder
 		}
@@ -1112,7 +1110,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 		validatorBuilder.forEach<E>(
 			this,
 			this.name
-		) { ValidatorBuilderKt(it as ValidatorBuilder<E>).apply(block).validatorBuilder }
+		) { ValidatorBuilderKt(it).apply(block).validatorBuilder }
 
 	/**
 	 * Adds a validator that is applied to each element of the selected array property when
@@ -1151,7 +1149,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	@JvmName("forEachIfPresentArray")
 	infix fun <E : Any> KProperty1<T, Array<out E?>?>.forEachIfPresent(block: ValidatorBuilderKt<E>.() -> Unit) =
 		validatorBuilder.forEachIfPresent<E>(this, this.name) {
-			ValidatorBuilderKt(it as ValidatorBuilder<E>).apply(
+			ValidatorBuilderKt(it).apply(
 				block
 			).validatorBuilder
 		}
