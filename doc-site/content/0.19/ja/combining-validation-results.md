@@ -122,7 +122,7 @@ Validated<Address> address = Validated.of(country).combine(street).apply(Address
 * `Validated#combine` は `ValidatedCombiningN` を返し、その `apply` は `Validated<R>` を返します。
 * `Validation#apply`、`CombiningN#apply`、`Validations.apply` は `Validation<E, R>` を返します。
 * `Validation#yieldSuccess` と `Validation#yieldFailure` は削除されました。代わりに `map`、`apply`、`combine` を上書きします。
-* `Validation#valueNullable()` は削除されました。`value()` は `null` を保持する成功に対してその `null` を返します。
+* `Validation#valueNullable()` は非推奨です。`value()` は `null` を保持する成功に対してその `null` を返します。
 * `Validated#prefixed(int)` が `indexed(int)` を置き換えます。`Validation.Success` と `Validation.Failure` はレコードで、`Validation.Success#value` は公開フィールドではなくなりました。
 
 `Validated` の結果を `combine` で組み合わせ、その結果を `Validated` に代入するコードはそのままコンパイルできます。
