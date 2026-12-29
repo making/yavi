@@ -9,6 +9,11 @@ languages:
   - code: ja
     name: 日本語
 versions:
+  - version: "0.19"
+    label: "0.19"
+    # 0.19.0 is not released yet, so the runtime is built from the snapshot. At release,
+    # change this to "0.19.0" and make 0.19 the default version; see How-To-Release.md.
+    yavi_release: "0.19.0-SNAPSHOT"
   - version: "0.18"
     label: "0.18"
     yavi_release: "0.18.4"
