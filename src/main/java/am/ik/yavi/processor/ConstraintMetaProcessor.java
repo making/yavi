@@ -9,12 +9,12 @@ import java.io.PrintWriter;
 import java.io.UncheckedIOException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Objects;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
-import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 import javax.annotation.processing.AbstractProcessor;
@@ -24,16 +24,15 @@ import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
-import javax.lang.model.element.Name;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.RecordComponentElement;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
+import javax.tools.Diagnostic;
 import javax.tools.JavaFileObject;
 
 import static am.ik.yavi.processor.ConstraintMetaTemplate.template;
-import static java.util.stream.Collectors.groupingBy;
-import static java.util.stream.Collectors.toList;
 import static javax.lang.model.element.ElementKind.CLASS;
 import static javax.lang.model.element.ElementKind.METHOD;
 import static javax.lang.model.element.ElementKind.PARAMETER;
@@ -46,18 +45,22 @@ import static javax.lang.model.type.TypeKind.INT;
 import static javax.lang.model.type.TypeKind.LONG;
 import static javax.lang.model.type.TypeKind.SHORT;
 
+import org.jspecify.annotations.Nullable;
+
 import am.ik.yavi.fn.Pair;
 import am.ik.yavi.meta.ConstraintArguments;
 import am.ik.yavi.meta.ConstraintTarget;
+import am.ik.yavi.meta.ConstraintTargets;
 
 /**
  * Annotation processor that generates constraint metadata classes from
- * {@link ConstraintTarget} and {@link ConstraintArguments}.
+ * {@link ConstraintTarget}, {@link ConstraintTargets} and {@link ConstraintArguments}.
  *
  * <p>
- * For a type {@code com.example.Foo} with {@link ConstraintTarget} members, the processor
- * writes {@code com.example._FooMeta}, with one {@link am.ik.yavi.meta.ConstraintMeta}
- * constant per annotated member. For {@link ConstraintArguments} on a constructor it
+ * For a type {@code com.example.Foo} with {@link ConstraintTarget} members or a
+ * {@link ConstraintTargets} annotation, the processor writes
+ * {@code com.example._FooMeta}, with one {@link am.ik.yavi.meta.ConstraintMeta} constant
+ * per target or discovered property. For {@link ConstraintArguments} on a constructor it
  * writes {@code _FooArgumentsMeta}, and on a method {@code bar} it writes
  * {@code _FooBarArgumentsMeta}. The generated sources are written to the annotation
  * processor output directory, for example {@code target/generated-sources/annotations}.
@@ -69,7 +72,8 @@ import am.ik.yavi.meta.ConstraintTarget;
  *
  * @since 0.4.0
  */
-@SupportedAnnotationTypes({ "am.ik.yavi.meta.ConstraintTarget", "am.ik.yavi.meta.ConstraintArguments" })
+@SupportedAnnotationTypes({ "am.ik.yavi.meta.ConstraintTarget", "am.ik.yavi.meta.ConstraintTargets",
+		"am.ik.yavi.meta.ConstraintArguments" })
 public class ConstraintMetaProcessor extends AbstractProcessor {
 
 	/**
@@ -89,46 +93,141 @@ public class ConstraintMetaProcessor extends AbstractProcessor {
 	}
 
 	/**
-	 * Processes the {@link ConstraintTarget} and {@link ConstraintArguments} annotations
-	 * of this round and writes the metadata classes for the annotated members.
+	 * Processes the {@link ConstraintTarget}, {@link ConstraintTargets} and
+	 * {@link ConstraintArguments} annotations of this round and writes the metadata
+	 * classes for the targets.
 	 * @param annotations the annotation types to process
 	 * @param roundEnv the environment for this round
-	 * @return {@code true}, claiming both annotation types
+	 * @return {@code true}, claiming all three annotation types
 	 */
 	@Override
 	public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
-		for (TypeElement typeElement : annotations) {
-			final Name qualifiedName = typeElement.getQualifiedName();
-			if (qualifiedName.contentEquals(ConstraintTarget.class.getName())) {
-				this.processConstraintTarget(typeElement, roundEnv);
-			}
-			if (qualifiedName.contentEquals(ConstraintArguments.class.getName())) {
-				this.processConstraintArguments(typeElement, roundEnv);
-			}
+		final Map<String, Map<String, MetaTarget>> targets = new LinkedHashMap<>();
+		final Map<String, TypeElement> typeLevelTypes = new LinkedHashMap<>();
+		final TypeElement constraintTargets = findAnnotation(annotations, ConstraintTargets.class.getName());
+		if (constraintTargets != null) {
+			this.collectConstraintTargets(constraintTargets, roundEnv, targets, typeLevelTypes);
 		}
+		final TypeElement constraintTarget = findAnnotation(annotations, ConstraintTarget.class.getName());
+		if (constraintTarget != null) {
+			this.collectConstraintTarget(constraintTarget, roundEnv, targets);
+		}
+		final TypeElement constraintArguments = findAnnotation(annotations, ConstraintArguments.class.getName());
+		if (constraintArguments != null) {
+			this.processConstraintArguments(constraintArguments, roundEnv);
+		}
+		typeLevelTypes.forEach((className, type) -> {
+			final Map<String, MetaTarget> metas = targets.get(className);
+			if (metas == null || metas.isEmpty()) {
+				this.processingEnv.getMessager()
+					.printMessage(Diagnostic.Kind.ERROR, "No constraint target is found in @ConstraintTargets type "
+							+ className
+							+ ". Declare a getter (getX(), isX(), or x()) or make the annotation processor that generates getters, such as Lombok, run before this processor.",
+							type);
+			}
+		});
+		targets.forEach(this::writeConstraintMetaFile);
 		return true;
 	}
 
-	private void processConstraintTarget(TypeElement typeElement, RoundEnvironment roundEnv) {
-		final Set<? extends Element> elementsAnnotatedWith = roundEnv.getElementsAnnotatedWith(typeElement);
-		final Map<String, List<Pair<Element, Integer>>> elementsMap = elementsAnnotatedWith.stream()
-			.filter(x -> !(x instanceof ExecutableElement) || ((ExecutableElement) x).getTypeParameters().isEmpty())
-			.map(x -> new Pair<Element, Integer>(x, -1))
-			.collect(groupingBy(k -> {
-				String className = "****";
-				final Element element = k.first();
-				if (element instanceof VariableElement) {
-					className = enclosingElement(enclosingElement(element)).toString();
-				}
-				else if (element instanceof ExecutableElement) {
-					className = enclosingElement(element).toString();
-				}
-				return className;
-			}, toList()));
-		if (elementsMap.isEmpty()) {
-			return;
+	@Nullable private static TypeElement findAnnotation(Set<? extends TypeElement> annotations, String className) {
+		for (TypeElement annotation : annotations) {
+			if (annotation.getQualifiedName().contentEquals(className)) {
+				return annotation;
+			}
 		}
-		elementsMap.forEach(this::writeConstraintMetaFile);
+		return null;
+	}
+
+	private void collectConstraintTargets(TypeElement annotation, RoundEnvironment roundEnv,
+			Map<String, Map<String, MetaTarget>> targets, Map<String, TypeElement> typeLevelTypes) {
+		for (Element element : roundEnv.getElementsAnnotatedWith(annotation)) {
+			if (!(element instanceof TypeElement)) {
+				continue;
+			}
+			final TypeElement type = (TypeElement) element;
+			final String className = type.getQualifiedName().toString();
+			typeLevelTypes.put(className, type);
+			final Map<String, MetaTarget> metas = targets.computeIfAbsent(className, k -> new LinkedHashMap<>());
+			final Set<String> fieldNames = new HashSet<>();
+			for (Element enclosed : type.getEnclosedElements()) {
+				if (enclosed.getKind() == ElementKind.FIELD && !enclosed.getModifiers().contains(Modifier.STATIC)) {
+					fieldNames.add(enclosed.getSimpleName().toString());
+				}
+			}
+			for (RecordComponentElement component : type.getRecordComponents()) {
+				fieldNames.add(component.getSimpleName().toString());
+			}
+			final List<ExecutableElement> methods = new ArrayList<>();
+			for (Element enclosed : type.getEnclosedElements()) {
+				if (enclosed.getKind() == METHOD && isDiscoverableAccessor((ExecutableElement) enclosed)) {
+					methods.add((ExecutableElement) enclosed);
+				}
+			}
+			// Getter convention first; a field-named accessor only fills an absent
+			// property.
+			for (ExecutableElement method : methods) {
+				final String name = method.getSimpleName().toString();
+				if (fieldNames.contains(name)) {
+					continue;
+				}
+				final String property = getterProperty(name, method.getReturnType());
+				if (property != null) {
+					metas.put(property, new MetaTarget(type(method.getReturnType()), name, false));
+				}
+			}
+			for (ExecutableElement method : methods) {
+				final String name = method.getSimpleName().toString();
+				if (fieldNames.contains(name)) {
+					metas.putIfAbsent(name, new MetaTarget(type(method.getReturnType()), name, false));
+				}
+			}
+		}
+	}
+
+	private static boolean isDiscoverableAccessor(ExecutableElement method) {
+		final Set<Modifier> modifiers = method.getModifiers();
+		return !modifiers.contains(Modifier.STATIC) && !modifiers.contains(Modifier.PRIVATE)
+				&& method.getParameters().isEmpty() && method.getTypeParameters().isEmpty()
+				&& method.getReturnType().getKind() != TypeKind.VOID;
+	}
+
+	@Nullable private static String getterProperty(String methodName, TypeMirror returnType) {
+		if (methodName.startsWith("get") && methodName.length() > 3) {
+			return beanLowerCamel(methodName.substring(3));
+		}
+		if (methodName.startsWith("is") && methodName.length() > 2 && returnType.getKind() == BOOLEAN) {
+			return beanLowerCamel(methodName.substring(2));
+		}
+		return null;
+	}
+
+	private void collectConstraintTarget(TypeElement annotation, RoundEnvironment roundEnv,
+			Map<String, Map<String, MetaTarget>> targets) {
+		for (Element element : roundEnv.getElementsAnnotatedWith(annotation)) {
+			if (element instanceof ExecutableElement && !((ExecutableElement) element).getTypeParameters().isEmpty()) {
+				continue;
+			}
+			final ConstraintTarget constraintTarget = element.getAnnotation(ConstraintTarget.class);
+			final ElementKind kind = element.getKind();
+			final String name = element.getSimpleName().toString();
+			if (kind == METHOD) {
+				final String className = enclosingElement(element).toString();
+				final TypeMirror typeMirror = ((ExecutableElement) element).getReturnType();
+				final String target = beanLowerCamel(
+						constraintTarget.getter() ? name.replaceFirst("^" + getterPrefix(typeMirror), "") : name);
+				targets.computeIfAbsent(className, k -> new LinkedHashMap<>())
+					.put(target, new MetaTarget(type(typeMirror), name, constraintTarget.field()));
+			}
+			else if (kind == PARAMETER) {
+				final String className = enclosingElement(enclosingElement(element)).toString();
+				final TypeMirror typeMirror = element.asType();
+				final String method = (constraintTarget.getter() ? getterPrefix(typeMirror) + beanUpperCamel(name)
+						: name);
+				targets.computeIfAbsent(className, k -> new LinkedHashMap<>())
+					.put(name, new MetaTarget(type(typeMirror), method, constraintTarget.field()));
+			}
+		}
 	}
 
 	private static Element enclosingElement(Element element) {
@@ -147,47 +246,28 @@ public class ConstraintMetaProcessor extends AbstractProcessor {
 			}
 			final String argumentsClass = "am.ik.yavi.arguments.Arguments" + parameters.size() + "<"
 					+ parameters.stream().map(x -> type(x.asType())).collect(Collectors.joining(", ")) + ">";
-			final List<Pair<Element, Integer>> pairs = parameters.stream()
-				.map(x -> new Pair<>(x, parameters.indexOf(x)))
-				.collect(toList());
-			this.writeConstraintArgumentMetaFile(className + "Arguments", argumentsClass, pairs);
+			final Map<String, String> metas = new LinkedHashMap<>();
+			for (int i = 0; i < parameters.size(); i++) {
+				final Element parameter = parameters.get(i);
+				final String name = parameter.getSimpleName().toString();
+				metas.put(name, ConstraintMetaTemplate.templateArgument(argumentsClass, type(parameter.asType()),
+						parameter.getKind() == CLASS ? beanLowerCamel(name) : name, i + 1));
+			}
+			this.writeMetaFile(className + "Arguments", metas);
 		}
 	}
 
-	private void writeConstraintMetaFile(String className, List<Pair<Element, Integer>> elements) {
-		this.writeMetaFile(className, elements, (pair, metas) -> {
-			final Element element = pair.first();
-			final ConstraintTarget constraintTarget = element.getAnnotation(ConstraintTarget.class);
-			final ElementKind kind = element.getKind();
-			final String name = element.getSimpleName().toString();
-			if (kind == METHOD) {
-				final TypeMirror type = ((ExecutableElement) element).getReturnType();
-				final String target = beanLowerCamel(
-						constraintTarget.getter() ? name.replaceFirst("^" + getterPrefix(type), "") : name);
-				metas.put(target, template(className, type(type), target, name, constraintTarget.field()));
-			}
-			else if (kind == PARAMETER) {
-				final TypeMirror type = element.asType();
-				final String method = (constraintTarget.getter() ? getterPrefix(type) + beanUpperCamel(name) : name);
-				metas.put(name, template(className, type(type), name, method, constraintTarget.field()));
-			}
-		});
+	private void writeConstraintMetaFile(String className, Map<String, MetaTarget> metas) {
+		final Map<String, String> constants = new LinkedHashMap<>();
+		metas.forEach((property, meta) -> constants.put(property,
+				template(className, meta.type(), property, meta.method(), meta.useField())));
+		this.writeMetaFile(className, constants);
 	}
 
-	private void writeConstraintArgumentMetaFile(String className, String argumentsClass,
-			List<Pair<Element, Integer>> elements) {
-		this.writeMetaFile(className, elements, (pair, metas) -> {
-			final Element element = pair.first();
-			final TypeMirror type = element.asType();
-			final int position = pair.second() + 1;
-			final String name = element.getSimpleName().toString();
-			metas.put(name, ConstraintMetaTemplate.templateArgument(argumentsClass, type(type),
-					element.getKind() == CLASS ? beanLowerCamel(name) : name, position));
-		});
-	}
-
-	private void writeMetaFile(String className, List<Pair<Element, Integer>> elements,
-			BiConsumer<Pair<Element, Integer>, Map<String, String>> processElement) {
+	private void writeMetaFile(String className, Map<String, String> metas) {
+		if (metas.isEmpty()) {
+			return;
+		}
 		final Pair<String, String> pair = splitClassName(className);
 		final String packageName = pair.first();
 		final String simpleClassName = pair.second();
@@ -208,11 +288,6 @@ public class ConstraintMetaProcessor extends AbstractProcessor {
 				out.print("public class ");
 				out.print(metaSimpleClassName);
 				out.println(" {");
-
-				final Map<String, String> metas = new LinkedHashMap<>();
-				for (Pair<Element, Integer> element : elements) {
-					processElement.accept(element, metas);
-				}
 				metas.forEach((k, v) -> out.println("  " + v + ";"));
 				out.println("}");
 			}
@@ -295,6 +370,9 @@ public class ConstraintMetaProcessor extends AbstractProcessor {
 			}
 		}
 		return s.substring(0, 1).toUpperCase() + s.substring(1);
+	}
+
+	private record MetaTarget(String type, String method, boolean useField) {
 	}
 
 }
