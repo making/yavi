@@ -10,6 +10,7 @@ import java.util.Map;
 
 import am.ik.yavi.core.ValueValidator;
 import am.ik.yavi.validator.Yavi;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,7 +26,7 @@ class ResourceBundleMessageFormatterTest {
 		try {
 			// the bundle of the default locale of the platform is not a fallback
 			Locale.setDefault(Locale.JAPAN);
-			final ValueValidator<Map<String, Object>, Member> validator = Yavi.schema()
+			final ValueValidator<Map<String, ? extends @Nullable Object>, Member> validator = Yavi.schema()
 				._string("name", c -> c.notBlank())
 				._integer("age", c -> c.lessThanOrEqual(150).message("too old"))
 				._string("email", c -> c.notBlank().email())

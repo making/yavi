@@ -348,9 +348,10 @@ public interface ReversibleValueValidator<T, X extends @Nullable Object> extends
 	 * @return a validator of a collection
 	 */
 	@Override
-	default <C extends Collection<X>> ReversibleValueValidator<Iterable<? extends T>, C> liftCollection(
+	default <C extends Collection<X>> ReversibleValueValidator<Iterable<? extends @Nullable T>, C> liftCollection(
 			Supplier<C> factory) {
-		final Function<? super C, ? extends @Nullable Iterable<? extends T>> reverse = values -> this.inputs(values);
+		final Function<? super C, ? extends @Nullable Iterable<? extends @Nullable T>> reverse = values -> this
+			.inputs(values);
 		return of(ValueValidator.super.liftCollection(factory), reverse);
 	}
 
@@ -360,8 +361,8 @@ public interface ReversibleValueValidator<T, X extends @Nullable Object> extends
 	 * @return a validator of a list
 	 */
 	@Override
-	default ReversibleValueValidator<Iterable<? extends T>, List<X>> liftList() {
-		final Function<? super List<X>, ? extends @Nullable Iterable<? extends T>> reverse = values -> this
+	default ReversibleValueValidator<Iterable<? extends @Nullable T>, List<X>> liftList() {
+		final Function<? super List<X>, ? extends @Nullable Iterable<? extends @Nullable T>> reverse = values -> this
 			.inputs(values);
 		return of(ValueValidator.super.liftList(), reverse);
 	}
@@ -374,8 +375,8 @@ public interface ReversibleValueValidator<T, X extends @Nullable Object> extends
 	 * @return a validator of a list
 	 */
 	@Override
-	default ReversibleValueValidator<Iterable<? extends T>, List<X>> liftList(Pattern separator) {
-		final Function<? super List<X>, ? extends @Nullable Iterable<? extends T>> reverse = values -> this
+	default ReversibleValueValidator<Iterable<? extends @Nullable T>, List<X>> liftList(Pattern separator) {
+		final Function<? super List<X>, ? extends @Nullable Iterable<? extends @Nullable T>> reverse = values -> this
 			.inputs(values);
 		return of(ValueValidator.super.liftList(separator), reverse);
 	}
@@ -386,8 +387,8 @@ public interface ReversibleValueValidator<T, X extends @Nullable Object> extends
 	 * @return a validator of a set
 	 */
 	@Override
-	default ReversibleValueValidator<Iterable<? extends T>, Set<X>> liftSet() {
-		final Function<? super Set<X>, ? extends @Nullable Iterable<? extends T>> reverse = values -> this
+	default ReversibleValueValidator<Iterable<? extends @Nullable T>, Set<X>> liftSet() {
+		final Function<? super Set<X>, ? extends @Nullable Iterable<? extends @Nullable T>> reverse = values -> this
 			.inputs(values);
 		return of(ValueValidator.super.liftSet(), reverse);
 	}
@@ -398,8 +399,8 @@ public interface ReversibleValueValidator<T, X extends @Nullable Object> extends
 	 * @return a validator of a map
 	 */
 	@Override
-	default ReversibleValueValidator<Map<String, ? extends T>, Map<String, X>> liftMap() {
-		final Function<? super Map<String, X>, ? extends @Nullable Map<String, ? extends T>> reverse = values -> {
+	default ReversibleValueValidator<Map<String, ? extends @Nullable T>, Map<String, X>> liftMap() {
+		final Function<? super Map<String, X>, ? extends @Nullable Map<String, ? extends @Nullable T>> reverse = values -> {
 			final Map<String, @Nullable T> inputs = new LinkedHashMap<>();
 			values.forEach((key, value) -> inputs.put(key, this.reverse(value)));
 			return ReversedValueValidator.nonNullValues(inputs);
@@ -437,7 +438,7 @@ public interface ReversibleValueValidator<T, X extends @Nullable Object> extends
 		return of(ValueValidator.super.liftPresence(), reverse);
 	}
 
-	private Iterable<? extends T> inputs(Collection<X> values) {
+	private Iterable<? extends @Nullable T> inputs(Collection<X> values) {
 		final List<@Nullable T> inputs = new ArrayList<>(values.size());
 		values.forEach(value -> inputs.add(this.reverse(value)));
 		return ReversedValueValidator.nonNullElements(inputs);

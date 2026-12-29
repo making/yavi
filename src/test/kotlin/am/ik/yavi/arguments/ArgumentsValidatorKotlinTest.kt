@@ -8,6 +8,7 @@ import am.ik.yavi.builder.ArgumentsValidatorBuilder
 import am.ik.yavi.builder._enum
 import am.ik.yavi.builder._object
 import am.ik.yavi.core.ConstraintViolationsException
+import am.ik.yavi.core.ValueValidator
 import am.ik.yavi.validator.Yavi
 import am.ik.yavi.validator._enum as yaviEnum
 import am.ik.yavi.validator._object as yaviObject
@@ -49,6 +50,26 @@ class ArgumentsValidatorKotlinTest {
         assertThat(memberValidator.validated(" John ", null, 20)).isEqualTo(Member("John", null, 20))
         assertThat(memberValidator.validate("John", "jd", null).errors().map { it.message() })
                 .containsExactly("\"age\" must not be null")
+    }
+
+    @Test
+    fun liftAcceptsNullableElementsAndValues() {
+        val word: ValueValidator<String, String> = Yavi._string { it.notBlank() }
+        val nullableWords = listOf("a", null)
+        val wordsByKey = mapOf<String, String?>("a" to "b", "b" to null)
+
+        val listViolations = word.liftList().validate(nullableWords).errors()
+        assertThat(listViolations).hasSize(1)
+        assertThat(listViolations[0].name()).isEqualTo("[1]")
+        assertThat(listViolations[0].messageKey()).isEqualTo("charSequence.notBlank")
+
+        val mapViolations = word.liftMap().validate(wordsByKey).errors()
+        assertThat(mapViolations).hasSize(1)
+        assertThat(mapViolations[0].name()).isEqualTo("b")
+        assertThat(mapViolations[0].messageKey()).isEqualTo("charSequence.notBlank")
+
+        assertThat(Yavi._list(word).validate(nullableWords).errors()).hasSize(1)
+        assertThat(Yavi._map(word).validate(wordsByKey).errors()).hasSize(1)
     }
 
     @Test

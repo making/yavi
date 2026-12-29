@@ -155,7 +155,7 @@ JsonNode node = JsonNodeWriter.INSTANCE.write(employeeValidator.toMap(employee))
 employeeValidator.readingWith(JsonNodeReader.INSTANCE).validate(node); // Valid(employee)
 ```
 
-* ライターは、ツリーモデルに対して `nullNode()`、`scalar(value)`、`object(properties)`、`array(elements)` を実装します。Jackson の `JsonNode` 用の完全なライターは [Jackson](integrations-jackson.md#jsonnodewriter) にあります。
+* ライターは、ツリーモデルに対して `nullNode()`、`scalar(value)`、`object(properties)`、`array(elements)` を実装します。[tiny-json](integrations-tiny-json.md#writing-an-object-back) には `JsonNode` 用のライターが同梱されています。[Jackson](integrations-jackson.md#jsonnodewriter) に、別のツリーモデル用のライターの書き方があります。
 * `scalar` には `String`、`Boolean`、`Number` が渡されます。enum 定数は名前として、`Year` は数値として書かれます。`LocalDate`、`LocalTime`、`LocalDateTime`、`OffsetDateTime`、`ZonedDateTime`、`Instant`、`YearMonth`、`Duration`、`Period`、`UUID`、`URI` は、バリデータが解析するテキストとして書かれます。それ以外の値は `IllegalArgumentException` になります。
 * 型に専用のノードを持つツリーモデルでは `value(Object)` をオーバーライドし、それ以外の値は `OutputWriter.super.value(value)` に任せます。
 * `write` は `Map`、`Iterable`、値からなる任意のツリーを受け取るため、ビューの Map（`SUMMARY.toMap(user)`）や `reverse` の Map も同じ方法で書けます。

@@ -36,7 +36,7 @@ data class DemoLocalDateTime(val x: LocalDateTime?)
 data class DemoZonedDateTime(val x: ZonedDateTime?)
 data class DemoOffsetDateTime(val x: OffsetDateTime?)
 data class DemoInstant(val x: Instant?)
-data class DemoCollection(val x: Collection<String>?)
+data class DemoCollection(val x: Collection<String?>?)
 data class DemoMap(val x: Map<String?, String?>?)
 data class DemoArray(val x: Array<String?>?)
 data class DemoBooleanArray(val x: BooleanArray?)
@@ -550,22 +550,32 @@ class ValidatorBuilderKtDslTest {
 
 	@Test
 	fun constraintOnCollection() {
-		val validator = validator<DemoCollection> {
+		val dslValidator = validator<DemoCollection> {
 			DemoCollection::x { greaterThan(1).lessThan(3) }
 		}
+		val builderValidator = ValidatorBuilder.of<DemoCollection>()
+			.constraint(DemoCollection::x, "x") { c -> c.greaterThan(1).lessThan(3) }
+			.build()
 
-		var demo = DemoCollection(listOf("a", "b"))
-		var violations = validator.validate(demo)
-		Assertions.assertThat(violations.isValid).isTrue()
+		for (validator in listOf(dslValidator, builderValidator)) {
+			var demo = DemoCollection(listOf("a", "b"))
+			var violations = validator.validate(demo)
+			Assertions.assertThat(violations.isValid).isTrue()
 
-		demo = DemoCollection(listOf("a", "b", "c"))
-		violations = validator.validate(demo)
-		Assertions.assertThat(violations.isValid).isFalse()
-		Assertions.assertThat(violations.size).isEqualTo(1)
-		val violation = violations[0]
-		Assertions.assertThat(violation.message())
-			.isEqualTo("""The size of "x" must be less than 3. The given size is 3""")
-		Assertions.assertThat(violation.messageKey()).isEqualTo("container.lessThan")
+			// null elements count toward the size
+			demo = DemoCollection(listOf("a", null))
+			violations = validator.validate(demo)
+			Assertions.assertThat(violations.isValid).isTrue()
+
+			demo = DemoCollection(listOf("a", null, null))
+			violations = validator.validate(demo)
+			Assertions.assertThat(violations.isValid).isFalse()
+			Assertions.assertThat(violations.size).isEqualTo(1)
+			val violation = violations[0]
+			Assertions.assertThat(violation.message())
+				.isEqualTo("""The size of "x" must be less than 3. The given size is 3""")
+			Assertions.assertThat(violation.messageKey()).isEqualTo("container.lessThan")
+		}
 	}
 
 	@Test

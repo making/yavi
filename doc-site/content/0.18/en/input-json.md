@@ -14,7 +14,7 @@ YAVI has no dependency on a JSON library. A reader is a small stateless class wr
 
 ## Implementing an input reader
 
-Implement `CoercibleInputReader` of the node type. [Jackson](integrations-jackson.md#jsonnodereader) shows a complete reader for its `JsonNode`; the methods it implements are:
+Implement `CoercibleInputReader` of the node type. [tiny-json](integrations-tiny-json.md) ships one for its `JsonNode`; [Jackson](integrations-jackson.md#jsonnodereader) shows how to write one for another tree model. The methods it implements are:
 
 | Method | What it returns |
 | --- | --- |

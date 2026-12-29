@@ -1631,7 +1631,7 @@ public final class ReversibleYaviSchema
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> ReversibleArguments1ValidatorBuilder.Added<Map<String, ? extends V>, Map<String, T>> _map(
+	public <V, T extends @Nullable Object> ReversibleArguments1ValidatorBuilder.Added<Map<String, ? extends @Nullable V>, Map<String, T>> _map(
 			String name, ReversibleValueValidator<V, T> valueValidator) {
 		return new ReversibleArguments1ValidatorBuilder.Added<>(
 				ReversibleArgumentDefinition.map(name, valueValidator, ContainerConstraints.none()));
@@ -1657,7 +1657,7 @@ public final class ReversibleYaviSchema
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> ReversibleArguments1ValidatorBuilder.Added<Map<String, ? extends V>, Map<String, T>> _map(
+	public <V, T extends @Nullable Object> ReversibleArguments1ValidatorBuilder.Added<Map<String, ? extends @Nullable V>, Map<String, T>> _map(
 			String name, ReversibleValueValidator<V, T> valueValidator,
 			Function<MapConstraint<Arguments1<Map<String, T>>, String, T>, MapConstraint<Arguments1<Map<String, T>>, String, T>> constraints) {
 		return new ReversibleArguments1ValidatorBuilder.Added<>(
@@ -1680,8 +1680,8 @@ public final class ReversibleYaviSchema
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <T extends @Nullable Object> ReversibleArguments1ValidatorBuilder.Modifiable<Map<String, Object>, T> _embedded(
-			ReversibleValueValidator<Map<String, Object>, T> validator) {
+	public <T extends @Nullable Object> ReversibleArguments1ValidatorBuilder.Modifiable<Map<String, ? extends @Nullable Object>, T> _embedded(
+			ReversibleValueValidator<Map<String, ? extends @Nullable Object>, T> validator) {
 		return new ReversibleArguments1ValidatorBuilder.Modifiable<>(ReversibleArgumentDefinition.embedded(validator));
 	}
 
@@ -1712,7 +1712,7 @@ public final class ReversibleYaviSchema
 	 * @return a builder for the next argument
 	 * @since 0.18.0
 	 */
-	public <V, T extends @Nullable Object> ReversibleArguments1ValidatorBuilder.Rest<Map<String, ? extends V>, Map<String, T>> _rest(
+	public <V, T extends @Nullable Object> ReversibleArguments1ValidatorBuilder.Rest<Map<String, ? extends @Nullable V>, Map<String, T>> _rest(
 			ReversibleValueValidator<V, T> valueValidator) {
 		return new ReversibleArguments1ValidatorBuilder.Rest<>(
 				new ReversibleArguments1ValidatorBuilder<>(ReversibleArgumentDefinition.rest(valueValidator)));

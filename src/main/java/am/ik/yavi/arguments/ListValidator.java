@@ -43,7 +43,7 @@ import org.jspecify.annotations.Nullable;
  * @since 0.18.0
  */
 public final class ListValidator<E, T extends @Nullable Object>
-		implements ValueValidator<Iterable<? extends E>, List<T>> {
+		implements ValueValidator<Iterable<? extends @Nullable E>, List<T>> {
 
 	private final ValueValidator<E, T> elementValidator;
 
@@ -53,7 +53,7 @@ public final class ListValidator<E, T extends @Nullable Object>
 
 	private final @Nullable Pattern separator;
 
-	private final ValueValidator<Iterable<? extends E>, List<T>> elements;
+	private final ValueValidator<Iterable<? extends @Nullable E>, List<T>> elements;
 
 	/**
 	 * Creates the validator of a list.
@@ -110,7 +110,7 @@ public final class ListValidator<E, T extends @Nullable Object>
 	}
 
 	@Override
-	public Validated<List<T>> validate(@Nullable Iterable<? extends E> values, Locale locale,
+	public Validated<List<T>> validate(@Nullable Iterable<? extends @Nullable E> values, Locale locale,
 			ConstraintContext constraintContext) {
 		return this.constrain(this.elements).validate(values, locale, constraintContext);
 	}

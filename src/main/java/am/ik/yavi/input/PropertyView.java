@@ -187,7 +187,7 @@ public final class PropertyView<X> {
 		 * @param names tells whether the property of the validator with the given name is
 		 * written; a property that is not may be left out
 		 */
-		Map<String, Object> write(X object, Predicate<String> names);
+		Map<String, @Nullable Object> write(X object, Predicate<String> names);
 
 	}
 
@@ -657,14 +657,15 @@ public final class PropertyView<X> {
 	 * key of the rest is the key that a property is renamed to
 	 */
 	@SuppressWarnings("unchecked")
-	public Map<String, Object> toMap(X object) {
+	public Map<String, @Nullable Object> toMap(X object) {
 		final boolean whole = (this.shape instanceof All) || (this.shape instanceof Whole && this.described.isPlain());
-		final Map<String, Object> written = this.writer.write(object,
+		final Map<String, @Nullable Object> written = this.writer.write(object,
 				whole ? name -> true : name -> !(shapeOf(this.shape, name, this.described) instanceof Nothing));
 		if (whole && this.naming == null) {
 			return written;
 		}
-		return (Map<String, Object>) Objects.requireNonNull(prune(written, this.shape, this.described, this.naming));
+		return (Map<String, @Nullable Object>) Objects
+			.requireNonNull(prune(written, this.shape, this.described, this.naming));
 	}
 
 	private PropertyView<X> narrowed(boolean including, String name, String... names) {

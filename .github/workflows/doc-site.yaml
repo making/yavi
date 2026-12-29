@@ -124,6 +124,54 @@ jobs:
         echo "$PWD/binaryen-version_${{ env.BINARYEN_VERSION }}/bin" >> "$GITHUB_PATH"
         # LD_LIBRARY_PATH is unset on a fresh runner; `${VAR:-}` keeps `set -u` happy.
         echo "LD_LIBRARY_PATH=$PWD/binaryen-version_${{ env.BINARYEN_VERSION }}/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+    - name: Resolve Kagami URL
+      id: kagami_url
+      # A KAGAMI_URL repository secret takes precedence over Vault so that pull
+      # requests, which cannot authenticate to Vault, can still use Kagami.
+      env:
+        SECRET_KAGAMI_URL: ${{ secrets.KAGAMI_URL }}
+      run: |
+        if [ -n "${SECRET_KAGAMI_URL:-}" ]; then
+          echo "KAGAMI_URL=${SECRET_KAGAMI_URL%/}" >> "$GITHUB_ENV"
+          echo "source=secret" >> "$GITHUB_OUTPUT"
+        else
+          echo "source=vault" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Import Secrets
+      id: secrets
+      if: steps.kagami_url.outputs.source == 'vault'
+      # A Vault outage must not fail every build: the next step falls back to
+      # resolving artifacts from Maven Central directly when the URL is missing.
+      continue-on-error: true
+      uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
+      with:
+        method: jwt
+        url: ${{ secrets.VAULT_ADDR }}
+        role: cicd
+        secrets: |
+          kv/data/cicd/kagami url | KAGAMI_URL ;
+    - name: Route Maven Central through Kagami
+      env:
+        VAULT_KAGAMI_URL: ${{ steps.secrets.outputs.KAGAMI_URL }}
+      run: |
+        KAGAMI_URL="${KAGAMI_URL:-${VAULT_KAGAMI_URL:-}}"
+        if [ -z "${KAGAMI_URL}" ]; then
+          exit 0
+        fi
+        mkdir -p "$HOME/.m2"
+        cat > "$HOME/.m2/settings.xml" <<EOF
+        <settings>
+          <mirrors>
+            <mirror>
+              <id>kagami-central</id>
+              <name>Kagami Maven Central mirror</name>
+              <url>${KAGAMI_URL%/}/artifacts/central</url>
+              <mirrorOf>central</mirrorOf>
+            </mirror>
+          </mirrors>
+        </settings>
+        EOF
+        echo "MVNW_REPOURL=${KAGAMI_URL%/}/artifacts/central" >> "$GITHUB_ENV"
     - name: Build the browser runtime
       if: steps.cache.outputs.cache-hit != 'true'
       run: |
@@ -205,6 +253,54 @@ jobs:
         java-version: '21'
         distribution: 'liberica'
         cache: maven
+    - name: Resolve Kagami URL
+      id: kagami_url
+      # A KAGAMI_URL repository secret takes precedence over Vault so that pull
+      # requests, which cannot authenticate to Vault, can still use Kagami.
+      env:
+        SECRET_KAGAMI_URL: ${{ secrets.KAGAMI_URL }}
+      run: |
+        if [ -n "${SECRET_KAGAMI_URL:-}" ]; then
+          echo "KAGAMI_URL=${SECRET_KAGAMI_URL%/}" >> "$GITHUB_ENV"
+          echo "source=secret" >> "$GITHUB_OUTPUT"
+        else
+          echo "source=vault" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Import Secrets
+      id: secrets
+      if: steps.kagami_url.outputs.source == 'vault'
+      # A Vault outage must not fail every build: the next step falls back to
+      # resolving artifacts from Maven Central directly when the URL is missing.
+      continue-on-error: true
+      uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
+      with:
+        method: jwt
+        url: ${{ secrets.VAULT_ADDR }}
+        role: cicd
+        secrets: |
+          kv/data/cicd/kagami url | KAGAMI_URL ;
+    - name: Route Maven Central through Kagami
+      env:
+        VAULT_KAGAMI_URL: ${{ steps.secrets.outputs.KAGAMI_URL }}
+      run: |
+        KAGAMI_URL="${KAGAMI_URL:-${VAULT_KAGAMI_URL:-}}"
+        if [ -z "${KAGAMI_URL}" ]; then
+          exit 0
+        fi
+        mkdir -p "$HOME/.m2"
+        cat > "$HOME/.m2/settings.xml" <<EOF
+        <settings>
+          <mirrors>
+            <mirror>
+              <id>kagami-central</id>
+              <name>Kagami Maven Central mirror</name>
+              <url>${KAGAMI_URL%/}/artifacts/central</url>
+              <mirrorOf>central</mirrorOf>
+            </mirror>
+          </mirrors>
+        </settings>
+        EOF
+        echo "MVNW_REPOURL=${KAGAMI_URL%/}/artifacts/central" >> "$GITHUB_ENV"
     - name: Unit Tests
       run: ./mvnw -V --no-transfer-progress -f doc-site/pom.xml test
     - name: Build the generator
