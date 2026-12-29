@@ -2948,6 +2948,7 @@ import am.ik.yavi.constraint.YearMonthConstraint;
 import am.ik.yavi.constraint.ZonedDateTimeConstraint;$(if [ "${i}" -gt 0 ];then printf '\nimport am.ik.yavi.core.ConstraintViolations;\nimport am.ik.yavi.core.InputReader;'; fi)
 import am.ik.yavi.core.NullAcceptingValueValidator;$(if [ "${i}" -gt 0 ];then printf '\nimport am.ik.yavi.core.Presence;'; fi)$(if [ "${i}" != "${n}" ];then printf '\nimport am.ik.yavi.core.UntypedConversions;'; fi)$(if [ "${i}" -gt 0 ];then printf '\nimport am.ik.yavi.core.Validated;'; fi)
 $(if [ "${track}" == "reversible" ];then printf 'import am.ik.yavi.core.ReversibleValueValidator;\n';fi)import am.ik.yavi.core.ValueValidator;
+import am.ik.yavi.meta.ConstraintMeta;
 $(if [ "${i}" -gt 0 ];then
 cat <<EOD
 import am.ik.yavi.core.ViolationMessage;
@@ -4453,6 +4454,53 @@ cat <<EOD
 	 */
 	public <T1, T2 extends @Nullable Object> ${next_class}.AddedNullAccepting<$(if [ "${i}" -gt 0 ];then echo $(for j in `seq 1 ${i}`;do echo -n "A${j}, ";done);fi) T1, $(if [ "${i}" -gt 0 ];then echo $(for j in `seq 1 ${i}`;do echo -n "R${j}, ";done);fi) T2> _object(String name, ${null_accepting}<T1, T2> validator) {
 		return new ${next_class}.AddedNullAccepting<>(${prev_definitions}${definition}.object(name, validator));
+	}
+
+	/**
+	 * Adds the next argument as a property named by the given constraint metadata and
+	 * validated by the given value validator.
+	 *
+	 * <p>
+	 * The name of the argument is {@link ConstraintMeta#name()} of {@code meta}, which is
+	 * the key that {@code fromMap} reads and the name of its violations. The type of
+	 * {@code meta} is checked against the type of the value produced by
+	 * {@code validator}: a validator whose validated value has another type does not
+	 * compile. The violations of {@code validator} are located under the name, as they
+	 * are with {@link #_object(String, ${value_validator})}. A {@code null} value is
+	 * rejected with {@code object.notNull} unless {@code optional()}, {@code nullable()}
+	 * or {@code defaultValue} is applied to the argument, or to {@code validator}
+	 * itself.
+	 * @param <T1> type of the value validated by {@code validator}
+	 * @param <T2> type of the value produced by {@code validator}
+	 * @param meta constraint metadata of the property
+	 * @param validator value validator for the property
+	 * @return a builder for the next argument
+	 * @since 0.19.0
+	 */
+	public <T1, T2 extends @Nullable Object> ${next_class}.Added<$(if [ "${i}" -gt 0 ];then echo $(for j in `seq 1 ${i}`;do echo -n "A${j}, ";done);fi) T1, $(if [ "${i}" -gt 0 ];then echo $(for j in `seq 1 ${i}`;do echo -n "R${j}, ";done);fi) T2> _property(
+			ConstraintMeta<?, ? extends T2> meta, ${value_validator}<T1, T2> validator) {
+		return new ${next_class}.Added<>(${prev_definitions}${definition}.object(meta.name(), validator));
+	}
+
+	/**
+	 * Adds the next argument as a property named by the given constraint metadata and
+	 * validated by the given value validator that accepts {@code null}.
+	 *
+	 * <p>
+	 * This is {@link #_property(ConstraintMeta, ${value_validator})} for a validator that is
+	 * known by its type to accept {@code null}: the returned builder offers
+	 * {@code required()} and {@code rejectingNull()}, and no modifier that would accept
+	 * {@code null} again.
+	 * @param <T1> type of the value validated by {@code validator}
+	 * @param <T2> type of the value produced by {@code validator}
+	 * @param meta constraint metadata of the property
+	 * @param validator value validator for the property, which accepts {@code null}
+	 * @return a builder for the next argument
+	 * @since 0.19.0
+	 */
+	public <T1, T2 extends @Nullable Object> ${next_class}.AddedNullAccepting<$(if [ "${i}" -gt 0 ];then echo $(for j in `seq 1 ${i}`;do echo -n "A${j}, ";done);fi) T1, $(if [ "${i}" -gt 0 ];then echo $(for j in `seq 1 ${i}`;do echo -n "R${j}, ";done);fi) T2> _property(
+			ConstraintMeta<?, ? extends T2> meta, ${null_accepting}<T1, T2> validator) {
+		return new ${next_class}.AddedNullAccepting<>(${prev_definitions}${definition}.object(meta.name(), validator));
 	}
 
 	/**

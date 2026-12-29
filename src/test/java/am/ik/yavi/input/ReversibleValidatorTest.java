@@ -28,6 +28,7 @@ import am.ik.yavi.core.ValueDescription;
 import am.ik.yavi.core.ValueValidator;
 import am.ik.yavi.core.ViolationMessage;
 import am.ik.yavi.jsonschema.JsonSchema;
+import am.ik.yavi.meta._AllTypesBeanMeta;
 import am.ik.yavi.validator.Yavi;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,7 @@ import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
+import static org.assertj.core.api.Assertions.tuple;
 
 class ReversibleValidatorTest {
 
@@ -158,6 +160,23 @@ class ReversibleValidatorTest {
 	@SuppressWarnings("NullAway")
 	static String unlessEmail(String name) {
 		return name.equals("email") ? null : name;
+	}
+
+	@Test
+	void propertiesAreNamedByConstraintMeta() {
+		record MetaValues(String stringValue, Integer integerValue) {
+		}
+		final ObjectInputValidator.Reversible<MetaValues> validator = Yavi.reversibleSchema()
+			._property(_AllTypesBeanMeta.STRINGVALUE, Yavi._string(c -> c.notBlank()))
+			._property(_AllTypesBeanMeta.INTEGERVALUE, Yavi._integer(c -> c.greaterThanOrEqual(0)))
+			.fromMapReversible(MetaValues::new, MetaValues::stringValue, MetaValues::integerValue);
+		final MetaValues values = new MetaValues("abc", 1);
+		assertThat(validator.validate(Map.of("stringValue", "abc", "integerValue", 1)).value()).isEqualTo(values);
+		assertThat(validator.toMap(values)).containsExactly(entry("stringValue", "abc"), entry("integerValue", 1));
+		assertThat(validator.validate(Map.of("stringValue", " ", "integerValue", -1)).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactly(tuple("stringValue", "charSequence.notBlank"),
+					tuple("integerValue", "numeric.greaterThanOrEqual"));
 	}
 
 	@Test

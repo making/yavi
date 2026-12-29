@@ -15,6 +15,7 @@ import am.ik.yavi.core.Presence;
 import am.ik.yavi.core.ValueValidator;
 import am.ik.yavi.core.ViolationMessage;
 import am.ik.yavi.input.ObjectInputValidator;
+import am.ik.yavi.meta.ConstraintMeta;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -126,6 +127,46 @@ public sealed class DynamicSchema<V extends @Nullable Object> permits DynamicSch
 	 */
 	public <A> AddedNullAccepting<V> property(String name, NullAcceptingValueValidator<A, ? extends V> validator) {
 		return new AddedNullAccepting<>(this.with(name, ArgumentDefinition.object(name, validator)));
+	}
+
+	/**
+	 * Adds a property whose name is taken from the given constraint metadata and whose
+	 * value is validated by the given validator.
+	 *
+	 * <p>
+	 * This is {@link #property(String, ValueValidator)} for a property named by
+	 * {@link ConstraintMeta#name()}: the type of {@code meta} is checked against the type
+	 * of the value produced by {@code validator}.
+	 * @param <A> type of the value validated by {@code validator}
+	 * @param meta constraint metadata of the property
+	 * @param validator value validator for the property, which knows its input type
+	 * @return a schema with the property, to which its modifiers apply
+	 * @throws IllegalArgumentException if a property with the same name is defined
+	 * @since 0.19.0
+	 */
+	public <A> Added<V> property(ConstraintMeta<?, ? extends V> meta, ValueValidator<A, ? extends V> validator) {
+		return this.property(meta.name(), validator);
+	}
+
+	/**
+	 * Adds a property whose name is taken from the given constraint metadata and whose
+	 * value is validated by the given validator that accepts {@code null}.
+	 *
+	 * <p>
+	 * This is {@link #property(ConstraintMeta, ValueValidator)} for a validator that
+	 * accepts {@code null}, as {@link #property(String, NullAcceptingValueValidator)}
+	 * states.
+	 * @param <A> type of the value validated by {@code validator}
+	 * @param meta constraint metadata of the property
+	 * @param validator value validator for the property, which accepts {@code null} and
+	 * knows its input type
+	 * @return a schema with the property, to which its modifiers apply
+	 * @throws IllegalArgumentException if a property with the same name is defined
+	 * @since 0.19.0
+	 */
+	public <A> AddedNullAccepting<V> property(ConstraintMeta<?, ? extends V> meta,
+			NullAcceptingValueValidator<A, ? extends V> validator) {
+		return this.property(meta.name(), validator);
 	}
 
 	/**
