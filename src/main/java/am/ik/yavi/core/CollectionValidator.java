@@ -20,12 +20,17 @@ import org.jspecify.annotations.Nullable;
  * names. Instances are created by {@link am.ik.yavi.builder.ValidatorBuilder} through the
  * {@code forEach*} methods.
  *
+ * <p>
+ * The collection may contain {@code null} elements. {@link Validator} reports each of
+ * them as an {@code object.notNull} violation and applies the element validator only to
+ * the non-null elements.
+ *
  * @param <T> the type of the target object
  * @param <N> the type of the collection
  * @param <E> the type of the collection elements
  * @since 0.0.5
  */
-public class CollectionValidator<T, N extends Collection<E>, E> {
+public class CollectionValidator<T, N extends Collection<? extends @Nullable E>, E> {
 
 	private final String name;
 

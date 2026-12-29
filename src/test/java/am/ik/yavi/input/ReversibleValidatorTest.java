@@ -18,6 +18,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import am.ik.json.Json;
+import am.ik.json.yavi.TinyJsonWriter;
 import am.ik.yavi.core.ConstraintViolation;
 import am.ik.yavi.core.Presence;
 import am.ik.yavi.core.ReversibleValueValidator;
@@ -27,6 +28,7 @@ import am.ik.yavi.core.ValueDescription;
 import am.ik.yavi.core.ValueValidator;
 import am.ik.yavi.core.ViolationMessage;
 import am.ik.yavi.jsonschema.JsonSchema;
+import am.ik.yavi.meta._AllTypesBeanMeta;
 import am.ik.yavi.validator.Yavi;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -36,6 +38,7 @@ import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
+import static org.assertj.core.api.Assertions.tuple;
 
 class ReversibleValidatorTest {
 
@@ -160,6 +163,23 @@ class ReversibleValidatorTest {
 	}
 
 	@Test
+	void propertiesAreNamedByConstraintMeta() {
+		record MetaValues(String stringValue, Integer integerValue) {
+		}
+		final ObjectInputValidator.Reversible<MetaValues> validator = Yavi.reversibleSchema()
+			._property(_AllTypesBeanMeta.STRINGVALUE, Yavi._string(c -> c.notBlank()))
+			._property(_AllTypesBeanMeta.INTEGERVALUE, Yavi._integer(c -> c.greaterThanOrEqual(0)))
+			.fromMapReversible(MetaValues::new, MetaValues::stringValue, MetaValues::integerValue);
+		final MetaValues values = new MetaValues("abc", 1);
+		assertThat(validator.validate(Map.of("stringValue", "abc", "integerValue", 1)).value()).isEqualTo(values);
+		assertThat(validator.toMap(values)).containsExactly(entry("stringValue", "abc"), entry("integerValue", 1));
+		assertThat(validator.validate(Map.of("stringValue", " ", "integerValue", -1)).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactly(tuple("stringValue", "charSequence.notBlank"),
+					tuple("integerValue", "numeric.greaterThanOrEqual"));
+	}
+
+	@Test
 	void anObjectIsWrittenBackAsTheMapItIsReadFrom() {
 		final Employee employee = employee();
 		// the rules on the created object are all checked and keep the reverse
@@ -175,7 +195,7 @@ class ReversibleValidatorTest {
 		assertThat(ofExample.validate(ofExample.reverse(new Email("a@example.org"))).errors())
 			.extracting(ConstraintViolation::name)
 			.containsExactly("domain", "length");
-		final Map<String, Object> map = employeeValidator.toMap(employee);
+		final Map<String, @Nullable Object> map = employeeValidator.toMap(employee);
 		// the properties in their order, embedded ones and the rest in the same map
 		assertThat(map).containsExactly(entry("id", 1), entry("first_name", "Taro"), entry("last_name", "Yamada"),
 				entry("dept_name", "Sales"), entry("dept_code", "S1"), entry("email", "taro@example.com"),
@@ -203,7 +223,7 @@ class ReversibleValidatorTest {
 		final Employee empty = new Employee(2, new UserName("Hanako", "Sato"), null, new Email("hanako@example.com"),
 				Optional.empty(), Role.USER, LocalDate.of(2025, 1, 1), List.of(), List.of(), List.of(), Map.of(),
 				Presence.absent(), null, false, Map.of());
-		final Map<String, Object> written = employeeValidator.toMap(empty);
+		final Map<String, @Nullable Object> written = employeeValidator.toMap(empty);
 		assertThat(written).containsExactly(entry("id", 2), entry("first_name", "Hanako"), entry("last_name", "Sato"),
 				entry("dept_name", null), entry("dept_code", null), entry("email", "hanako@example.com"),
 				entry("nickname", null), entry("role", "USER"), entry("joined", LocalDate.of(2025, 1, 1)),
@@ -577,7 +597,7 @@ class ReversibleValidatorTest {
 				.update()).isEqualTo(1);
 		}
 		// a driver that holds a date or a time as a type of java.sql
-		final Map<String, Object> row = eventValidator.toMap(events.get(0));
+		final Map<String, @Nullable Object> row = eventValidator.toMap(events.get(0));
 		row.put("event_day", java.sql.Date.valueOf(events.get(0).day()));
 		row.put("start_time", java.sql.Time.valueOf(events.get(0).start()));
 		row.put("created_at", java.sql.Timestamp.valueOf(events.get(0).createdAt()));

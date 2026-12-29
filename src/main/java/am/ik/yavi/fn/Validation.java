@@ -67,20 +67,6 @@ public interface Validation<E, T extends @Nullable Object> extends Serializable 
 	T value();
 
 	/**
-	 * Returns the value of this validation, which may be {@code null}.
-	 * @return the value of a successful validation, possibly {@code null}
-	 * @throws NoSuchElementException if this validation is a failure
-	 * @since 0.8.3
-	 * @deprecated Use {@link #value()}, which returns {@code null} for a validation that
-	 * succeeded with {@code null}. Whether it can is told by the value type. This method
-	 * will be removed in the release after 0.18.
-	 */
-	@Deprecated(since = "0.18.0", forRemoval = true)
-	default @Nullable T valueNullable() {
-		return this.value();
-	}
-
-	/**
 	 * Returns the errors of this validation. The returned list is unmodifiable.
 	 * @return the errors of a failed validation
 	 * @throws NoSuchElementException if this validation is successful

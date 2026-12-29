@@ -155,7 +155,7 @@ JsonNode node = JsonNodeWriter.INSTANCE.write(employeeValidator.toMap(employee))
 employeeValidator.readingWith(JsonNodeReader.INSTANCE).validate(node); // Valid(employee)
 ```
 
-* A writer implements `nullNode()`, `scalar(value)`, `object(properties)` and `array(elements)` for its tree model. [Jackson](integrations-jackson.md#jsonnodewriter) shows a complete writer for its `JsonNode`.
+* A writer implements `nullNode()`, `scalar(value)`, `object(properties)` and `array(elements)` for its tree model. [tiny-json](integrations-tiny-json.md#writing-an-object-back) ships one for its `JsonNode`; [Jackson](integrations-jackson.md#jsonnodewriter) shows how to write one for another tree model.
 * `scalar` is given a `String`, a `Boolean` or a `Number`. An enum constant is written as its name and a `Year` as its number. A `LocalDate`, `LocalTime`, `LocalDateTime`, `OffsetDateTime`, `ZonedDateTime`, `Instant`, `YearMonth`, `Duration`, `Period`, `UUID` and `URI` are written as the text that the validator parses. Any other value is an `IllegalArgumentException`.
 * For a tree model that has a node of its own for a type, override `value(Object)` and call `OutputWriter.super.value(value)` for the rest.
 * `write` takes any tree of `Map`, `Iterable` and values, so the map of a view (`SUMMARY.toMap(user)`) and of `reverse` is written in the same way.

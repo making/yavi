@@ -8,13 +8,13 @@ import org.jspecify.annotations.Nullable;
 
 public class FormWithArray {
 
-	private final Address @Nullable [] addresses;
+	private final @Nullable Address @Nullable [] addresses;
 
-	public FormWithArray(Address @Nullable [] addresses) {
+	public FormWithArray(@Nullable Address @Nullable [] addresses) {
 		this.addresses = addresses;
 	}
 
-	public Address @Nullable [] getAddresses() {
+	public @Nullable Address @Nullable [] getAddresses() {
 		return addresses;
 	}
 

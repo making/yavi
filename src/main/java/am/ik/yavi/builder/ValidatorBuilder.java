@@ -1243,8 +1243,8 @@ public class ValidatorBuilder<T> {
 	 * @return this builder
 	 * @see #_collection(ToCollection, String, Function)
 	 */
-	public <L extends Collection<E>, E> ValidatorBuilder<T> constraint(ToCollection<T, L, E> f, String name,
-			Function<CollectionConstraint<T, L, E>, CollectionConstraint<T, L, E>> c) {
+	public <L extends Collection<? extends @Nullable E>, E> ValidatorBuilder<T> constraint(ToCollection<T, L, E> f,
+			String name, Function<CollectionConstraint<T, L, E>, CollectionConstraint<T, L, E>> c) {
 		return this.constraint(f, name, c, CollectionConstraint::new);
 	}
 
@@ -1260,8 +1260,8 @@ public class ValidatorBuilder<T> {
 	 * @param c function that configures the constraint
 	 * @return this builder
 	 */
-	public <L extends Collection<E>, E> ValidatorBuilder<T> _collection(ToCollection<T, L, E> f, String name,
-			Function<CollectionConstraint<T, L, E>, CollectionConstraint<T, L, E>> c) {
+	public <L extends Collection<? extends @Nullable E>, E> ValidatorBuilder<T> _collection(ToCollection<T, L, E> f,
+			String name, Function<CollectionConstraint<T, L, E>, CollectionConstraint<T, L, E>> c) {
 		return this.constraint(f, name, c, CollectionConstraint::new);
 	}
 
@@ -1895,8 +1895,8 @@ public class ValidatorBuilder<T> {
 	 * @see #forEach(ToMap, String, Validator)
 	 * @see #forEach(ToObjectArray, String, Validator)
 	 */
-	public <L extends Collection<E>, E> ValidatorBuilder<T> forEach(ToCollection<T, L, E> toCollection, String name,
-			Validator<E> validator) {
+	public <L extends Collection<? extends @Nullable E>, E> ValidatorBuilder<T> forEach(
+			ToCollection<T, L, E> toCollection, String name, Validator<E> validator) {
 		return this.forEach(toCollection, name, validator, NullAs.INVALID);
 	}
 
@@ -1916,8 +1916,8 @@ public class ValidatorBuilder<T> {
 	 * @return this builder
 	 * @see #forEach(ToCollection, String, Validator)
 	 */
-	public <L extends Collection<E>, E> ValidatorBuilder<T> forEach(ToCollection<T, L, E> toCollection, String name,
-			ValidatorBuilderConverter<E> converter) {
+	public <L extends Collection<? extends @Nullable E>, E> ValidatorBuilder<T> forEach(
+			ToCollection<T, L, E> toCollection, String name, ValidatorBuilderConverter<E> converter) {
 		return this.forEach(toCollection, name, converter, NullAs.INVALID);
 	}
 
@@ -1925,8 +1925,8 @@ public class ValidatorBuilder<T> {
 	 * Adds a validator for each value of a map property.
 	 *
 	 * <p>
-	 * Only the map values are validated; keys are ignored. In all other respects this
-	 * behaves like {@link #forEach(ToCollection, String, Validator)}.
+	 * Only the map values are validated; keys are ignored and may be {@code null}. In all
+	 * other respects this behaves like {@link #forEach(ToCollection, String, Validator)}.
 	 * @param <K> the key type of the map
 	 * @param <V> the value type of the map
 	 * @param toMap function that extracts the map from the target object
@@ -2004,8 +2004,8 @@ public class ValidatorBuilder<T> {
 	 * @param validator the validator applied to each element
 	 * @return this builder
 	 */
-	public <L extends Collection<E>, E> ValidatorBuilder<T> forEachIfPresent(ToCollection<T, L, E> toCollection,
-			String name, Validator<E> validator) {
+	public <L extends Collection<? extends @Nullable E>, E> ValidatorBuilder<T> forEachIfPresent(
+			ToCollection<T, L, E> toCollection, String name, Validator<E> validator) {
 		return this.forEach(toCollection, name, validator, NullAs.VALID);
 	}
 
@@ -2021,8 +2021,8 @@ public class ValidatorBuilder<T> {
 	 * @return this builder
 	 * @see #forEachIfPresent(ToCollection, String, Validator)
 	 */
-	public <L extends Collection<E>, E> ValidatorBuilder<T> forEachIfPresent(ToCollection<T, L, E> toCollection,
-			String name, ValidatorBuilderConverter<E> converter) {
+	public <L extends Collection<? extends @Nullable E>, E> ValidatorBuilder<T> forEachIfPresent(
+			ToCollection<T, L, E> toCollection, String name, ValidatorBuilderConverter<E> converter) {
 		return this.forEach(toCollection, name, converter, NullAs.VALID);
 	}
 
@@ -2318,8 +2318,8 @@ public class ValidatorBuilder<T> {
 	 * @param nullAs whether a {@code null} collection is skipped or rejected
 	 * @return this builder
 	 */
-	protected <L extends Collection<E>, E> ValidatorBuilder<T> forEach(ToCollection<T, L, E> toCollection, String name,
-			ValidatorBuilderConverter<E> converter, NullAs nullAs) {
+	protected <L extends Collection<? extends @Nullable E>, E> ValidatorBuilder<T> forEach(
+			ToCollection<T, L, E> toCollection, String name, ValidatorBuilderConverter<E> converter, NullAs nullAs) {
 		ValidatorBuilder<E> builder = converter.apply(new ValidatorBuilder<>(this.messageKeySeparator));
 		return this.forEach(toCollection, name, builder.build(), nullAs);
 	}
@@ -2335,8 +2335,8 @@ public class ValidatorBuilder<T> {
 	 * @return this builder
 	 * @see #forEach(ToCollection, String, Validator)
 	 */
-	protected final <L extends Collection<E>, E> ValidatorBuilder<T> forEach(ToCollection<T, L, E> toCollection,
-			String name, Validator<E> validator, NullAs nullAs) {
+	protected final <L extends Collection<? extends @Nullable E>, E> ValidatorBuilder<T> forEach(
+			ToCollection<T, L, E> toCollection, String name, Validator<E> validator, NullAs nullAs) {
 		if (!nullAs.skipNull()) {
 			this.constraintOnObject(toCollection, name, Constraint::notNull);
 		}
@@ -2450,9 +2450,9 @@ public class ValidatorBuilder<T> {
 		};
 	}
 
-	private <K, V> ToCollection<T, Collection<V>, V> toMapToCollection(ToMap<T, K, V> toMap) {
+	private <K, V> ToCollection<T, Collection<? extends @Nullable V>, V> toMapToCollection(ToMap<T, K, V> toMap) {
 		return t -> {
-			Map<K, V> map = toMap.apply(t);
+			Map<? extends @Nullable K, ? extends @Nullable V> map = toMap.apply(t);
 			if (map == null) {
 				return null;
 			}
@@ -2482,9 +2482,10 @@ public class ValidatorBuilder<T> {
 		};
 	}
 
-	private <E> ToCollection<T, Collection<E>, E> toObjectArrayToCollection(ToObjectArray<T, E> toObjectArray) {
+	private <E> ToCollection<T, Collection<? extends @Nullable E>, E> toObjectArrayToCollection(
+			ToObjectArray<T, E> toObjectArray) {
 		return t -> {
-			E[] array = toObjectArray.apply(t);
+			@Nullable E @Nullable [] array = toObjectArray.apply(t);
 			if (array == null) {
 				return null;
 			}
@@ -2601,12 +2602,15 @@ public class ValidatorBuilder<T> {
 	/**
 	 * Extracts a collection property from a target object.
 	 *
+	 * <p>
+	 * The collection may contain {@code null} elements.
+	 *
 	 * @param <T> the type of the target object
 	 * @param <L> the collection type of the property
 	 * @param <E> the element type of the collection
 	 * @since 0.1.0
 	 */
-	public interface ToCollection<T, L extends Collection<E>, E> extends Function<T, @Nullable L> {
+	public interface ToCollection<T, L extends Collection<? extends @Nullable E>, E> extends Function<T, @Nullable L> {
 
 	}
 
@@ -2693,23 +2697,29 @@ public class ValidatorBuilder<T> {
 	/**
 	 * Extracts a map property from a target object.
 	 *
+	 * <p>
+	 * The map may contain {@code null} keys and values.
+	 *
 	 * @param <T> the type of the target object
 	 * @param <K> the key type of the map
 	 * @param <V> the value type of the map
 	 * @since 0.1.0
 	 */
-	public interface ToMap<T, K, V> extends Function<T, @Nullable Map<K, V>> {
+	public interface ToMap<T, K, V> extends Function<T, @Nullable Map<? extends @Nullable K, ? extends @Nullable V>> {
 
 	}
 
 	/**
 	 * Extracts an object array property from a target object.
 	 *
+	 * <p>
+	 * The array may contain {@code null} elements.
+	 *
 	 * @param <T> the type of the target object
 	 * @param <E> the element type of the array
 	 * @since 0.1.0
 	 */
-	public interface ToObjectArray<T, E> extends Function<T, E @Nullable []> {
+	public interface ToObjectArray<T, E> extends Function<T, @Nullable E @Nullable []> {
 
 	}
 

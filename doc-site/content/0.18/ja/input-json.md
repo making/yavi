@@ -14,7 +14,7 @@ YAVI は JSON ライブラリに依存しません。リーダーはツリーモ
 
 ## 入力リーダーの実装
 
-ノード型の `CoercibleInputReader` を実装します。[Jackson](integrations-jackson.md#jsonnodereader) に `JsonNode` 用の完全なリーダーがあります。実装するメソッドは次のとおりです。
+ノード型の `CoercibleInputReader` を実装します。[tiny-json](integrations-tiny-json.md) には `JsonNode` 用のリーダーが同梱されています。[Jackson](integrations-jackson.md#jsonnodereader) に、別のツリーモデル用のリーダーの書き方があります。実装するメソッドは次のとおりです。
 
 | メソッド | 返すもの |
 | --- | --- |

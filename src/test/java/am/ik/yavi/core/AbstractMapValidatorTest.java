@@ -7,6 +7,7 @@ package am.ik.yavi.core;
 import java.util.LinkedHashMap;
 
 import org.junit.jupiter.api.Test;
+import org.jspecify.annotations.Nullable;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,7 +21,7 @@ abstract class AbstractMapValidatorTest {
 	@Test
 	void allInvalid() throws Exception {
 		Validator<FormWithMap> validator = validator();
-		FormWithMap form = new FormWithMap(new LinkedHashMap<String, Address>() {
+		FormWithMap form = new FormWithMap(new LinkedHashMap<String, @Nullable Address>() {
 			{
 				put("tokyo", new Address(new Country(null), null, new PhoneNumber("")));
 				put("osaka", new Address(new Country(null), null, new PhoneNumber("")));
@@ -52,7 +53,7 @@ abstract class AbstractMapValidatorTest {
 	@Test
 	void inValidOne() throws Exception {
 		Validator<FormWithMap> validator = validator();
-		FormWithMap form = new FormWithMap(new LinkedHashMap<String, Address>() {
+		FormWithMap form = new FormWithMap(new LinkedHashMap<String, @Nullable Address>() {
 			{
 				put("tokyo", new Address(new Country("JP"), "tokyo", new PhoneNumber("0123456789")));
 				put("osaka", new Address(new Country(null), null, new PhoneNumber("")));
@@ -87,7 +88,7 @@ abstract class AbstractMapValidatorTest {
 	@Test
 	void nullElement() throws Exception {
 		Validator<FormWithMap> validator = validator();
-		FormWithMap form = new FormWithMap(new LinkedHashMap<String, Address>() {
+		FormWithMap form = new FormWithMap(new LinkedHashMap<String, @Nullable Address>() {
 			{
 				put("tokyo", new Address(new Country("JP"), "tokyo", new PhoneNumber("0123456789")));
 				put("osaka", null);
@@ -103,7 +104,7 @@ abstract class AbstractMapValidatorTest {
 	@Test
 	void valid() throws Exception {
 		Validator<FormWithMap> validator = validator();
-		FormWithMap form = new FormWithMap(new LinkedHashMap<String, Address>() {
+		FormWithMap form = new FormWithMap(new LinkedHashMap<String, @Nullable Address>() {
 			{
 				put("tokyo", new Address(new Country("JP"), "tokyo", new PhoneNumber("0123456789")));
 				put("osaka", new Address(new Country("JP"), "osaka", new PhoneNumber("0123456788")));

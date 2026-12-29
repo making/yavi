@@ -1,0 +1,65 @@
+name: Update Dependencies
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Daily at 05:40 UTC (14:40 JST)
+    - cron: '40 5 * * *'
+
+concurrency:
+  group: update-dependencies
+  cancel-in-progress: false
+
+jobs:
+  update:
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+    uses: categolj/workflows/.github/workflows/claude-code-with-local-llm.yaml@main
+    with:
+      # A pull request created with GITHUB_TOKEN does not trigger other workflows.
+      # The tests run inside this workflow, so the pull request is still verified.
+      prompt: |
+        Update this Maven project's dependencies and plugins to their latest release
+        versions, run the tests, fix any failures, and open a pull request against
+        develop.
+
+        Steps:
+        1. Use the Maven Versions Plugin to update dependencies, plugins and properties
+           to the latest release versions:
+             ./mvnw versions:use-latest-releases -DallowSnapshots=false
+             ./mvnw versions:update-properties -DallowSnapshots=false -DexcludeProperties=java.version
+           Only update to stable release versions. Do not update to alpha, beta, RC,
+           milestone, snapshot or other pre-release versions unless the project already
+           uses that pre-release version.
+           Do not forget plugin updates. Run `./mvnw versions:display-plugin-updates`
+           and update every plugin in <build><plugins> and <build><pluginManagement>
+           that has a newer stable release.
+           Do not change the project version.
+        2. Run the formatter and the full test suite:
+             ./mvnw spring-javaformat:apply test
+        3. Fix any compilation or test failures caused by the updates. Keep the project's
+           existing Java compatibility. If a dependency update cannot be made to pass,
+           revert that dependency and note it in the pull request. If a major or minor
+           upgrade requires extensive incompatible changes, pin that dependency to the
+           next lower minor or patch version instead of the latest version, and note the
+           choice in the pull request.
+        4. If there are no changes, stop without creating a pull request.
+        5. Otherwise, create a branch named
+           chore/update-dependencies-${{ github.run_id }}-${{ github.run_attempt }},
+           commit the changes, push it, and open a pull request against develop.
+           End the commit message with:
+             Co-Authored-By: $ANTHROPIC_MODEL <noreply@anthropic.com>
+           using the actual model name from the environment, not a hardcoded name.
+           Open the pull request with:
+             gh pr create --base develop --title "Update dependencies" --body "..."
+           The body must list the updated dependencies and the test result.
+           After creating it, close any other open pull request titled
+           "Update dependencies" (from an earlier run) with a comment that it is
+           superseded by the new pull request, so that only the new one remains.
+      allowed_tools: "Read,Write,Edit,Glob,Grep,TodoWrite,WebFetch,Bash(git:*),Bash(gh:*),Bash(./mvnw:*),Bash(mvn:*),Bash(java:*),Bash(jar:*),Bash(unzip:*),Bash(curl:*),Bash(ls:*),Bash(cat:*),Bash(find:*),Bash(grep:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(diff:*)"
+      timeout_minutes: 60
+    secrets:
+      CONSOLE_URL: ${{ secrets.CONSOLE_URL }}
+      API_URL: ${{ secrets.API_URL }}

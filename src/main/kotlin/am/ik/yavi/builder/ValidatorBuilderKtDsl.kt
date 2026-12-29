@@ -924,7 +924,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @return the underlying [ValidatorBuilder]
 	 * @since 0.9.0
 	 */
-	infix fun <L : Collection<E>, E : Any> KProperty1<T, L?>.forEach(validator: Validator<E>) =
+	infix fun <L : Collection<E?>, E : Any> KProperty1<T, L?>.forEach(validator: Validator<E>) =
 		validatorBuilder.forEach<L, E>(this, this.name, validator)
 
 	/**
@@ -942,7 +942,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @return the underlying [ValidatorBuilder]
 	 * @since 0.9.0
 	 */
-	infix fun <L : Collection<E>, E : Any> KProperty1<T, L?>.forEach(block: ValidatorBuilderKt<E>.() -> Unit) =
+	infix fun <L : Collection<E?>, E : Any> KProperty1<T, L?>.forEach(block: ValidatorBuilderKt<E>.() -> Unit) =
 		validatorBuilder.forEach<L, E>(
 			this,
 			this.name
@@ -964,7 +964,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @return the underlying [ValidatorBuilder]
 	 * @since 0.9.0
 	 */
-	infix fun <L : Collection<E>, E : Any> KProperty1<T, L?>.forEachIfPresent(validator: Validator<E>) =
+	infix fun <L : Collection<E?>, E : Any> KProperty1<T, L?>.forEachIfPresent(validator: Validator<E>) =
 		validatorBuilder.forEachIfPresent<L, E>(this, this.name, validator)
 
 	/**
@@ -983,7 +983,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @return the underlying [ValidatorBuilder]
 	 * @since 0.9.0
 	 */
-	infix fun <L : Collection<E>, E : Any> KProperty1<T, L?>.forEachIfPresent(block: ValidatorBuilderKt<E>.() -> Unit) =
+	infix fun <L : Collection<E?>, E : Any> KProperty1<T, L?>.forEachIfPresent(block: ValidatorBuilderKt<E>.() -> Unit) =
 		validatorBuilder.forEachIfPresent<L, E>(this, this.name) {
 			ValidatorBuilderKt(it as ValidatorBuilder<E>).apply(
 				block
@@ -1006,7 +1006,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("forEachMapMap")
-	infix fun <K : Any, V : Any> KProperty1<T, Map<K, V>?>.forEach(validator: Validator<V>) =
+	infix fun <K : Any, V : Any> KProperty1<T, Map<out K?, V?>?>.forEach(validator: Validator<V>) =
 		validatorBuilder.forEach<K, V>(this, this.name, validator)
 
 	/**
@@ -1025,7 +1025,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("forEachMapMap")
-	infix fun <K : Any, V : Any> KProperty1<T, Map<K, V>?>.forEach(block: ValidatorBuilderKt<V>.() -> Unit) =
+	infix fun <K : Any, V : Any> KProperty1<T, Map<out K?, V?>?>.forEach(block: ValidatorBuilderKt<V>.() -> Unit) =
 		validatorBuilder.forEach<K, V>(
 			this,
 			this.name
@@ -1048,7 +1048,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("forEachIfPresentMap")
-	infix fun <K : Any, V : Any> KProperty1<T, Map<K, V>?>.forEachIfPresent(validator: Validator<V>) =
+	infix fun <K : Any, V : Any> KProperty1<T, Map<out K?, V?>?>.forEachIfPresent(validator: Validator<V>) =
 		validatorBuilder.forEachIfPresent<K, V>(this, this.name, validator)
 
 	/**
@@ -1068,7 +1068,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("forEachIfPresentMap")
-	infix fun <K : Any, V : Any> KProperty1<T, Map<K, V>?>.forEachIfPresent(block: ValidatorBuilderKt<V>.() -> Unit) =
+	infix fun <K : Any, V : Any> KProperty1<T, Map<out K?, V?>?>.forEachIfPresent(block: ValidatorBuilderKt<V>.() -> Unit) =
 		validatorBuilder.forEachIfPresent<K, V>(this, this.name) {
 			ValidatorBuilderKt(it as ValidatorBuilder<V>).apply(
 				block
@@ -1090,7 +1090,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("forEachMapArray")
-	infix fun <E : Any> KProperty1<T, Array<E>?>.forEach(validator: Validator<E>) =
+	infix fun <E : Any> KProperty1<T, Array<out E?>?>.forEach(validator: Validator<E>) =
 		validatorBuilder.forEach<E>(this, this.name, validator)
 
 	/**
@@ -1108,7 +1108,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("forEachMapArray")
-	infix fun <E : Any> KProperty1<T, Array<E>?>.forEach(block: ValidatorBuilderKt<E>.() -> Unit) =
+	infix fun <E : Any> KProperty1<T, Array<out E?>?>.forEach(block: ValidatorBuilderKt<E>.() -> Unit) =
 		validatorBuilder.forEach<E>(
 			this,
 			this.name
@@ -1130,7 +1130,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("forEachIfPresentArray")
-	infix fun <E : Any> KProperty1<T, Array<E>?>.forEachIfPresent(validator: Validator<E>) =
+	infix fun <E : Any> KProperty1<T, Array<out E?>?>.forEachIfPresent(validator: Validator<E>) =
 		validatorBuilder.forEachIfPresent<E>(this, this.name, validator)
 
 	/**
@@ -1149,7 +1149,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("forEachIfPresentArray")
-	infix fun <E : Any> KProperty1<T, Array<E>?>.forEachIfPresent(block: ValidatorBuilderKt<E>.() -> Unit) =
+	infix fun <E : Any> KProperty1<T, Array<out E?>?>.forEachIfPresent(block: ValidatorBuilderKt<E>.() -> Unit) =
 		validatorBuilder.forEachIfPresent<E>(this, this.name) {
 			ValidatorBuilderKt(it as ValidatorBuilder<E>).apply(
 				block
@@ -1172,7 +1172,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTCollection")
-	operator fun <L : Collection<E>, E : Any> KProperty1<T, L?>.invoke(block: CollectionConstraint<T, L, E>.() -> Unit) =
+	operator fun <L : Collection<E?>, E : Any> KProperty1<T, L?>.invoke(block: CollectionConstraint<T, L, E>.() -> Unit) =
 		validatorBuilder.constraint<L, E>(this, this.name) { it.apply(block) }
 
 	/**
@@ -1194,7 +1194,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTCollection")
-	operator fun <L : Collection<E>, E : Any> KProperty1<T, L?>.invoke(
+	operator fun <L : Collection<E?>, E : Any> KProperty1<T, L?>.invoke(
 		name: String,
 		block: CollectionConstraint<T, L, E>.() -> Unit
 	) =
@@ -1216,7 +1216,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTMap")
-	operator fun <K : Any, V : Any> KProperty1<T, Map<K, V>?>.invoke(block: MapConstraint<T, K, V>.() -> Unit) =
+	operator fun <K : Any, V : Any> KProperty1<T, Map<out K?, V?>?>.invoke(block: MapConstraint<T, K, V>.() -> Unit) =
 		validatorBuilder.constraint(this, this.name) { it.apply(block) }
 
 	/**
@@ -1237,7 +1237,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTMap")
-	operator fun <K : Any, V : Any> KProperty1<T, Map<K, V>?>.invoke(
+	operator fun <K : Any, V : Any> KProperty1<T, Map<out K?, V?>?>.invoke(
 		name: String,
 		block: MapConstraint<T, K, V>.() -> Unit
 	) =
@@ -1258,7 +1258,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTArray")
-	operator fun <E : Any> KProperty1<T, Array<E>?>.invoke(block: ObjectArrayConstraint<T, E>.() -> Unit) =
+	operator fun <E : Any> KProperty1<T, Array<out E?>?>.invoke(block: ObjectArrayConstraint<T, E>.() -> Unit) =
 		validatorBuilder.constraint(this, this.name) { it.apply(block) }
 
 	/**
@@ -1279,7 +1279,7 @@ class ValidatorBuilderKt<T : Any>(private val validatorBuilder: ValidatorBuilder
 	 * @since 0.9.0
 	 */
 	@JvmName("invokeTArray")
-	operator fun <E : Any> KProperty1<T, Array<E>?>.invoke(
+	operator fun <E : Any> KProperty1<T, Array<out E?>?>.invoke(
 		name: String,
 		block: ObjectArrayConstraint<T, E>.() -> Unit
 	) =

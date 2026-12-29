@@ -426,7 +426,7 @@ public class _UserFormMeta {
 
 ## `@ConstraintArguments`
 
-`@ConstraintArguments` is used to generate meta classes that can be used with [`ArgumentsValidatorBuilder`](../README.md#arguments-validator).<br>
+`@ConstraintArguments` is used to generate meta classes that can be used with [`ArgumentsValidatorBuilder`](https://yavi.ik.am).<br>
 It can be annotated on constructors or methods.
 
 The constructor of `Xyz` class that is annotated with `@ConstraintTarget` will generate `_XyzArgumentsMeta`.
@@ -609,4 +609,24 @@ final Arguments4Validator<UserService, String, String, Integer, User> validator 
         .constraint(_UserServiceCreateUserArgumentsMeta.AGE, c -> c.greaterThan(0))
     )
     .build();
+```
+
+## In a modular project
+
+YAVI is the JPMS module `am.ik.yavi`, and the processor is provided by that module. The
+generated classes refer to `org.jspecify.annotations.Nullable`. YAVI requires JSpecify
+transitively, so a modular project only requires YAVI:
+
+```java
+module com.example {
+
+    requires am.ik.yavi;
+}
+```
+
+The processor is discovered from the annotation processor path. To load it from the
+module path instead, put YAVI on the processor module path, for example:
+
+```
+javac --module-path target/classes --processor-module-path path/to/yavi.jar ...
 ```

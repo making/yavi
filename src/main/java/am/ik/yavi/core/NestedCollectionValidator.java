@@ -26,7 +26,8 @@ import org.jspecify.annotations.Nullable;
  * @param <N> the type of the object containing the collection
  * @since 0.4.1
  */
-public class NestedCollectionValidator<T, C extends Collection<E>, E, N> extends CollectionValidator<T, C, E> {
+public class NestedCollectionValidator<T, C extends Collection<? extends @Nullable E>, E, N>
+		extends CollectionValidator<T, C, E> {
 
 	private final Function<T, ? extends @Nullable N> nested;
 
