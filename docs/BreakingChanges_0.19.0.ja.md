@@ -6,6 +6,7 @@ YAVI 0.19.0 には、0.18 に対して互換性のない変更があります。
 
 * [`org.jspecify:jspecify` が compile スコープの依存になった](#orgjspecifyjspecify-が-compile-スコープの依存になった)
 * [`Validation#valueNullable()` の削除](#validationvaluenullable-の削除)
+* [Kotlin 2.2 以降が必要になった](#kotlin-22-以降が必要になった)
 
 ## `org.jspecify:jspecify` が compile スコープの依存になった
 
@@ -51,3 +52,19 @@ YAVI が推移的に渡すバージョンを使う場合は、明示的な `org.
 ### 関連するプルリクエスト
 
 [#637](https://github.com/making/yavi/pull/637) が `Validation#valueNullable()` を削除します。
+
+## Kotlin 2.2 以降が必要になった
+
+YAVI 0.18 は Kotlin の言語バージョン 2.2 でコンパイルされており、Kotlin のメタデータバージョン 2.0.0 を出力していました。YAVI 0.19.0 は Kotlin 2.5.0 と言語バージョン 2.3 でコンパイルされ、メタデータバージョン 2.3.0 を出力します。Kotlin コンパイラが読めるメタデータは自分自身より 1 マイナーバージョン先までなので、YAVI 0.19.0 の Kotlin クラスは Kotlin 2.2 以降のコンパイラでしか読めません。
+
+### 影響を受けるユーザー
+
+Kotlin 2.1 以前のコンパイラで Kotlin から YAVI を使っているプロジェクト。YAVI の Kotlin クラスが互換性のないバージョンの Kotlin (メタデータ 2.3.0) でコンパイルされているため、コンパイルに失敗します。Java のプロジェクトは影響を受けません。
+
+### 移行手順
+
+プロジェクトで使う Kotlin コンパイラを 2.2 以降に上げます。Kotlin 2.1 以前に留める必要がある場合は、YAVI 0.18 を使い続けます。
+
+### 関連するプルリクエスト
+
+[#614](https://github.com/making/yavi/pull/614) が Kotlin を 2.5.0、言語バージョンを 2.3 に更新します。

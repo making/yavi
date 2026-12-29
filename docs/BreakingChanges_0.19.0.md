@@ -6,6 +6,7 @@ YAVI 0.19.0 contains the following breaking changes from 0.18.
 
 * [`org.jspecify:jspecify` is now a compile-scope dependency](#orgjspecifyjspecify-is-now-a-compile-scope-dependency)
 * [`Validation#valueNullable()` is removed](#validationvaluenullable-is-removed)
+* [Kotlin 2.2 or later is required](#kotlin-22-or-later-is-required)
 
 ## `org.jspecify:jspecify` is now a compile-scope dependency
 
@@ -62,3 +63,27 @@ Replace `valueNullable()` with `value()`.
 
 [#637](https://github.com/making/yavi/pull/637) removes
 `Validation#valueNullable()`.
+
+## Kotlin 2.2 or later is required
+
+YAVI 0.18 was compiled with Kotlin language version 2.2, which emits Kotlin metadata
+version 2.0.0. YAVI 0.19.0 is compiled with Kotlin 2.5.0 and language version 2.3, which
+emits metadata version 2.3.0. A Kotlin compiler can read metadata up to one minor
+version newer than itself, so the Kotlin classes in YAVI 0.19.0 can only be read by a
+Kotlin compiler 2.2 or later.
+
+### Who is affected
+
+A project that uses YAVI from Kotlin with a Kotlin compiler older than 2.2. Compilation
+fails because the Kotlin classes in YAVI were compiled with an incompatible version of
+Kotlin (metadata 2.3.0). Java projects are unaffected.
+
+### Migration
+
+Upgrade the Kotlin compiler used by the project to 2.2 or later. If the project must
+stay on Kotlin 2.1 or earlier, keep using YAVI 0.18.
+
+### Related pull request
+
+[#614](https://github.com/making/yavi/pull/614) updates Kotlin to 2.5.0 and language
+version 2.3.
