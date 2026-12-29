@@ -90,7 +90,14 @@ jobs:
       run: ./mvnw -V --no-transfer-progress clean test
     - name: Unit Tests with Coverage
       if: matrix.java == '21.x'
-      run: ./mvnw -V --no-transfer-progress clean jacoco:prepare-agent test jacoco:report
+      run: ./mvnw -V --no-transfer-progress clean jacoco:prepare-agent verify jacoco:report
+    - name: API Compatibility Report
+      if: matrix.java == '21.x'
+      run: |
+        report=target/japicmp/api-compatibility.md
+        if [ -f "$report" ]; then
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+        fi
     - name: Build Javadoc
       if: matrix.java == '21.x'
       run: ./mvnw -V --no-transfer-progress javadoc:jar

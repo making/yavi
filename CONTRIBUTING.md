@@ -10,6 +10,7 @@ Before you contribute your changes please make sure you follow the guidelines in
 * Make sure you follow the [Commit messages](#commit-messages) guidelines.
 * Make sure you describe your changes inside the pull request, so we get a better overview why this change is needed.
 * Add few test cases (unit or integration tests) that back your changes.
+* The build reports changes of the published API in the `API Compatibility Report` of the CI job summary (`target/japicmp/api-compatibility.md` locally). List every reported break in the breaking changes document of the release (for example `docs/BreakingChanges_0.19.0.md`).
    
 ## Source Code style
 

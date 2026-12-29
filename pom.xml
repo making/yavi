@@ -41,6 +41,7 @@
         <maven-source-plugin.version>3.5.0</maven-source-plugin.version>
         <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
         <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
+        <japicmp-maven-plugin.version>1.1.0</japicmp-maven-plugin.version>
     </properties>
     <licenses>
         <license>
@@ -342,6 +343,38 @@
                         </manifestEntries>
                     </archive>
                 </configuration>
+            </plugin>
+            <plugin>
+                <!-- Reports the changes of the published API against the last release.
+                     The report is informational only: an incompatible change does not fail
+                     the build, but it is listed in the breaking changes of the release
+                     (see CONTRIBUTING.md). Without oldVersion, the plugin compares with
+                     the latest release below the project version. -->
+                <groupId>com.github.siom79.japicmp</groupId>
+                <artifactId>japicmp-maven-plugin</artifactId>
+                <version>${japicmp-maven-plugin.version}</version>
+                <configuration>
+                    <parameter>
+                        <markdownTitle>API Compatibility Report</markdownTitle>
+                        <onlyModified>true</onlyModified>
+                        <excludes>
+                            <!-- Not exported by the module descriptor and not part of the API. -->
+                            <exclude>am.ik.yavi.processor</exclude>
+                        </excludes>
+                        <skipDiffReport>true</skipDiffReport>
+                        <skipHtmlReport>true</skipHtmlReport>
+                        <skipXmlReport>true</skipXmlReport>
+                    </parameter>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>api-compatibility</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>cmp</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.sonatype.central</groupId>
