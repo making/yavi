@@ -30,3 +30,8 @@ Replace `valueNullable()` with `value()`.
 ```
 
 `value()` returns `null` for a success that holds `null`, so no other change is needed.
+
+### Related pull request
+
+[#637](https://github.com/making/yavi/pull/637) removes
+`Validation#valueNullable()`.

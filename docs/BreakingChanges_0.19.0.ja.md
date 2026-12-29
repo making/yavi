@@ -27,3 +27,7 @@ YAVI 0.19.0 には、0.18 に対して互換性のない変更があります。
 ```
 
 `value()` は `null` を保持する成功に対して `null` を返すので、ほかの変更は必要ありません。
+
+### 関連するプルリクエスト
+
+[#637](https://github.com/making/yavi/pull/637) が `Validation#valueNullable()` を削除します。
