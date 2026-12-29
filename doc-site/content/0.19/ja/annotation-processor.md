@@ -1,6 +1,6 @@
 # アノテーションプロセッサ
 
-アノテーションプロセッサは、`am.ik.yavi.meta.ConstraintTarget` または `am.ik.yavi.meta.ConstraintArguments` を付けた型のメンバーのメタクラスを生成します。メタ定数はプロパティに名前を付け、`Function` で読み取るため、バリデータは名前の文字列リテラルを使いません。
+アノテーションプロセッサは、`am.ik.yavi.meta.ConstraintTarget` または `am.ik.yavi.meta.ConstraintArguments` を付けた型のメンバーのメタクラス、または `am.ik.yavi.meta.ConstraintTargets` を付けた型の getter のメタクラスを生成します。メタ定数はプロパティに名前を付け、`Function` で読み取るため、バリデータは名前の文字列リテラルを使いません。
 
 ## アノテーションプロセッサの有効化
 
@@ -22,7 +22,7 @@
 </plugin>
 ```
 
-`@ConstraintTarget` と `@ConstraintArguments` の保持はソースのみであるため、実行時には存在しません。
+`@ConstraintTarget`、`@ConstraintTargets`、`@ConstraintArguments` の保持はソースのみであるため、実行時には存在しません。
 
 ## 対象へのアノテーション
 
@@ -63,6 +63,59 @@ Validator<UserForm> validator = ValidatorBuilder.<UserForm>of()
 public record UserForm(@ConstraintTarget(getter = false) String name,
         @ConstraintTarget(getter = false) Integer age) {
 }
+```
+
+## 型へのアノテーション
+
+型に `@ConstraintTargets` を付けると、宣言された getter から見つけたプロパティごとに定数を生成します。getter ごとにアノテーションを付ける必要はありません。プロパティは `getX()` または `isX()`（プリミティブ `boolean`）のメソッド、または宣言されたフィールドと同じ名前のメソッド（レコードのアクセサや fluent な getter）から見つけます。スーパータイプから継承したプロパティは含まれません。同じ名前のプロパティを `@ConstraintTarget` で注釈したメンバーがある場合は、その指定が優先されます。
+
+```java
+@ConstraintTargets
+public class UserForm {
+
+    private final String name;
+
+    private final boolean active;
+
+    public UserForm(String name, boolean active) {
+        this.name = name;
+        this.active = active;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+}
+```
+
+プロセッサは `_UserFormMeta.NAME` と `_UserFormMeta.ACTIVE` を生成します。レコードのアクセサはレコードコンポーネントと同じ名前なので、レコードも対象になります。
+
+```java
+@ConstraintTargets
+public record UserForm(String name, int age) {
+}
+```
+
+Lombok の `@Value` など別のアノテーションプロセッサが生成する getter は、YAVI のプロセッサが実行する時点で存在している必要があります。`annotationProcessorPaths` では、そのプロセッサを YAVI より先に書きます。
+
+```xml
+<annotationProcessorPaths>
+    <path>
+        <groupId>org.projectlombok</groupId>
+        <artifactId>lombok</artifactId>
+        <version>...</version>
+    </path>
+    <path>
+        <groupId>am.ik.yavi</groupId>
+        <artifactId>yavi</artifactId>
+        <version>{{yavi_release}}</version>
+    </path>
+</annotationProcessorPaths>
 ```
 
 ## 引数へのアノテーション
@@ -114,6 +167,10 @@ Arguments4Validator<UserService, String, String, Integer, User> validator = Argu
 * `LocalDateConstraintMeta`、`LocalTimeConstraintMeta`、`LocalDateTimeConstraintMeta`、`OffsetDateTimeConstraintMeta`、`InstantConstraintMeta`、`YearConstraintMeta`、`YearMonthConstraintMeta`、`ZonedDateTimeConstraintMeta`
 
 enum の対象は `ObjectConstraintMeta` を使います。
+
+## 0.19 の変更
+
+* `@ConstraintTargets` は型の getter ごとにメタ定数を生成します。
 
 ## 0.18 の変更
 

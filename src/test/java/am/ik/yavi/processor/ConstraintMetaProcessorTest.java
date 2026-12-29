@@ -89,6 +89,15 @@ class ConstraintMetaProcessorTest {
 	}
 
 	@Test
+	void processTypeLevelTargets() {
+		assertThat(JavaFileObjects.forResource("test/TypeLevelBean.java")).processedWith(new ConstraintMetaProcessor()) //
+			.compilesWithoutError()
+			.and()
+			.generatesSources(JavaFileObjects.forResource("test/_TypeLevelBeanMeta.java"),
+					JavaFileObjects.forResource("test/_TypeLevelRecordMeta.java"));
+	}
+
+	@Test
 	void testBeanLowerCamel() {
 		Assertions.assertThat(ConstraintMetaProcessor.beanLowerCamel("Name")).isEqualTo("name");
 		Assertions.assertThat(ConstraintMetaProcessor.beanLowerCamel("NAme")).isEqualTo("NAme");
