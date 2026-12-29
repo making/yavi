@@ -9,26 +9,18 @@ YAVI 0.19.0 には、0.18 に対して互換性のない変更があります。
 
 ## `org.jspecify:jspecify` が compile スコープの依存になった
 
-YAVI は `org.jspecify:jspecify` を `provided` で宣言しており、実行時クラスパスにも消費側の推移的依存にも含まれていませんでした。0.19.0 では compile スコープの依存になり、実行時クラスパスに含まれ、アプリケーションに推移的に渡されます。モジュール記述子は `requires static org.jspecify` から `requires transitive org.jspecify` に変わります。
+YAVI は `org.jspecify:jspecify` を `provided` で宣言しており、実行時クラスパスにも消費側の推移的依存にも含まれていませんでした。0.19.0 では compile スコープの依存になり、実行時クラスパスに含まれ、アプリケーションに推移的に渡されます。
 
 ### 影響を受けるユーザー
 
-* 推移的な依存を除外しているアプリケーションやモジュール、`jlink` イメージにモジュールを明示的に列挙しているアプリケーションは、`org.jspecify` を含める必要があります。含めない場合、`am.ik.yavi` が `org.jspecify` を要求するため、モジュラーアプリケーションは起動時に失敗します。
 * `org.jspecify:jspecify` を自身で宣言しているアプリケーションは、ビルドツールの競合解決に応じて別のバージョンが解決されることがあります。
-* `@Nullable` や `@NullMarked` を使うコードは `org.jspecify:jspecify` や `requires org.jspecify` を追加する必要がなくなりました。宣言したままのモジュールも引き続きコンパイルできます。
+* 依存関係をロックまたは検査しているビルドは、`org.jspecify:jspecify` を含めるよう更新する必要があります。
 
 jar にはアノテーションだけが含まれコードがないため、実行時の動作は変わりません。
 
 ### 移行手順
 
-YAVI が推移的に渡すバージョンを使う場合は、明示的な `org.jspecify:jspecify` の依存を削除します。モジュールを明示的に列挙するモジュラーアプリケーションでは、モジュールパスまたは `jlink` イメージに `org.jspecify` を追加します。`requires org.jspecify` は不要です。
-
-```java
-module com.example {
-
-    requires am.ik.yavi;
-}
-```
+YAVI が推移的に渡すバージョンを使う場合は、明示的な `org.jspecify:jspecify` の依存を削除します。特定のバージョンが必要な場合は、宣言を残してバージョンを固定します。
 
 ### 関連するプルリクエスト
 
