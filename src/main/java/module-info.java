@@ -7,17 +7,17 @@
  * Yet Another Validation (lambda based type safe validation).
  *
  * <p>
- * The module requires no module at run time besides {@code java.base}. The other
- * dependencies are optional and only read when they are present in the module graph:
- * {@code java.sql} for the conversion of JDBC values, {@code java.compiler} for the
- * annotation processor, JSpecify for the nullness annotations and the Kotlin modules for
- * the Kotlin extensions.
+ * The only required module besides {@code java.base} is {@code org.jspecify}, whose jar
+ * contains the nullness annotations of the API and no code. The other dependencies are
+ * optional and only read when they are present in the module graph: {@code java.sql} for
+ * the conversion of JDBC values, {@code java.compiler} for the annotation processor and
+ * the Kotlin modules for the Kotlin extensions.
  */
 module am.ik.yavi {
 
 	requires static java.compiler;
 	requires static java.sql;
-	requires static org.jspecify;
+	requires transitive org.jspecify;
 	requires static kotlin.stdlib;
 	requires static kotlin.reflect;
 

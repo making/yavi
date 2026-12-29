@@ -84,12 +84,11 @@
             <optional>true</optional>
         </dependency>
         <dependency>
-            <!-- Annotations only; provided scope keeps them off the runtime classpath and
-                 out of the transitive dependencies of consumers. -->
+            <!-- Annotations only, in the public API; compile scope makes them
+                 available to consumers transitively. -->
             <groupId>org.jspecify</groupId>
             <artifactId>jspecify</artifactId>
             <version>1.0.1</version>
-            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

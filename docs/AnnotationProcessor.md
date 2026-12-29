@@ -614,14 +614,13 @@ final Arguments4Validator<UserService, String, String, Integer, User> validator 
 ## In a modular project
 
 YAVI is the JPMS module `am.ik.yavi`, and the processor is provided by that module. The
-generated classes refer to `org.jspecify.annotations.Nullable`, so a modular project
-adds JSpecify as well:
+generated classes refer to `org.jspecify.annotations.Nullable`. YAVI requires JSpecify
+transitively, so a modular project only requires YAVI:
 
 ```java
 module com.example {
 
     requires am.ik.yavi;
-    requires static org.jspecify;
 }
 ```
 
