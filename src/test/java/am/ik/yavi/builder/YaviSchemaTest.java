@@ -38,7 +38,10 @@ import am.ik.yavi.core.Presence;
 import am.ik.yavi.core.ValueValidator;
 import am.ik.yavi.core.ValueDescription;
 import am.ik.yavi.core.ViolationMessage;
+import am.ik.yavi.input.ObjectInputValidator;
 import am.ik.yavi.jsonschema.JsonSchema;
+import am.ik.yavi.meta._AddressMeta;
+import am.ik.yavi.meta._AllTypesBeanMeta;
 import am.ik.yavi.validator.Yavi;
 import org.jspecify.annotations.Nullable;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -100,6 +103,52 @@ class YaviSchemaTest {
 		// a missing value of an optional, defaulted or nullable argument is accepted
 		assertThat(validator.validated("0312345678", null, null, address, null, List.of(), Map.of())).isEqualTo(
 				new User("0312345678", Optional.empty(), 20, new Address("1-2-3", "Tokyo"), null, List.of(), Map.of()));
+	}
+
+	@Test
+	void propertiesAreNamedByConstraintMeta() {
+		record MetaValues(String stringValue, Integer integerValue) {
+		}
+		final ObjectInputValidator<MetaValues> validator = Yavi.schema()
+			._property(_AllTypesBeanMeta.STRINGVALUE, Yavi._string(c -> c.notBlank()))
+			._property(_AllTypesBeanMeta.INTEGERVALUE, Yavi._integer(c -> c.greaterThanOrEqual(0)))
+			.fromMap(MetaValues::new);
+		assertThat(validator.validate(Map.of("stringValue", "abc", "integerValue", 1)).value())
+			.isEqualTo(new MetaValues("abc", 1));
+		assertThat(validator.validate(Map.of("stringValue", " ", "integerValue", -1)).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactly(tuple("stringValue", "charSequence.notBlank"),
+					tuple("integerValue", "numeric.greaterThanOrEqual"));
+
+		record MetaNullable(@Nullable Integer integerValue) {
+		}
+		final ObjectInputValidator<MetaNullable> nullable = Yavi.schema()
+			._property(_AllTypesBeanMeta.INTEGERVALUE, Yavi._integer(c -> c.greaterThanOrEqual(0)).nullable())
+			.fromMap(MetaNullable::new);
+		assertThat(nullable.validate(Map.of()).value()).isEqualTo(new MetaNullable(null));
+		assertThat(nullable.validate(Map.of("integerValue", -1)).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactly(tuple("integerValue", "numeric.greaterThanOrEqual"));
+
+		record MetaPhone(String street, am.ik.yavi.meta.Address.PhoneNumber phoneNumber) {
+		}
+		final ObjectInputValidator<MetaPhone> phone = Yavi.schema()
+			._property(_AddressMeta.STREET, Yavi._string(c -> c.notBlank()))
+			._property(_AddressMeta.PHONENUMBER,
+					Yavi._string(c -> c.notBlank()).map(am.ik.yavi.meta.Address.PhoneNumber::new))
+			.fromMap(MetaPhone::new);
+		final MetaPhone validatedPhone = phone.validate(Map.of("street", "1-1", "phoneNumber", "123")).value();
+		assertThat(validatedPhone.street()).isEqualTo("1-1");
+		assertThat(validatedPhone.phoneNumber().value()).isEqualTo("123");
+		assertThat(phone.validate(Map.of("street", "1-1", "phoneNumber", "")).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactly(tuple("phoneNumber", "charSequence.notBlank"));
+
+		DynamicSchema<@Nullable Object> dynamic = Yavi.dynamicSchema();
+		dynamic = dynamic.property(_AllTypesBeanMeta.STRINGVALUE, Yavi._string(c -> c.notBlank()));
+		assertThat(dynamic.build().validate(Map.of("stringValue", "")).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactly(tuple("stringValue", "charSequence.notBlank"));
 	}
 
 	@Test
@@ -541,7 +590,13 @@ class YaviSchemaTest {
 				"r._rest(Yavi._integer()).fromMapReversible().toMap(Map.of())",
 				// a view of the properties that are written is made narrower
 				"r._string(\"x\")._string(\"y\").fromMapReversible((x, y) -> x, x -> x, x -> x).including(\"x\")"
-						+ ".excluding(\"x\").toMap(\"a\")");
+						+ ".excluding(\"x\").toMap(\"a\")",
+				// a property takes its name and type from constraint metadata
+				"s._property(am.ik.yavi.meta._AllTypesBeanMeta.STRINGVALUE, Yavi._string(c -> c.notBlank()))",
+				"s._property(am.ik.yavi.meta._AllTypesBeanMeta.INTEGERVALUE, Yavi._integer(c -> c.greaterThanOrEqual(0)).nullable())",
+				"r._property(am.ik.yavi.meta._AllTypesBeanMeta.STRINGVALUE, Yavi._string(c -> c.notBlank()))",
+				"Yavi.<String>dynamicSchema().property(am.ik.yavi.meta._AllTypesBeanMeta.STRINGVALUE, Yavi._string(c -> c.notBlank()))",
+				"Yavi.<String>reversibleDynamicSchema().property(am.ik.yavi.meta._AllTypesBeanMeta.STRINGVALUE, Yavi._string(c -> c.notBlank()))");
 		final List<String> rejected = List.of(
 				// only the last one would decide what null produces
 				"s._string(\"x\").nullable().optional()", "s._string(\"x\").optional().nullable()",
@@ -600,6 +655,12 @@ class YaviSchemaTest {
 				"s._enum(\"x\")", "s._object(\"x\")", "s.<String>_object(\"x\", c -> c.notNull())",
 				// a union without alternatives would reject every input
 				"DiscriminatedUnionValidator.<String>of(\"type\").validate(Map.of())",
+				// the validated type of the validator must match the type of the metadata
+				"s._property(am.ik.yavi.meta._AllTypesBeanMeta.STRINGVALUE, Yavi._integer(c -> c.greaterThan(0)))",
+				"s._property(am.ik.yavi.meta._AllTypesBeanMeta.INTEGERVALUE, Yavi._string(c -> c.notBlank()))",
+				"r._property(am.ik.yavi.meta._AllTypesBeanMeta.STRINGVALUE, Yavi._string(c -> c.notBlank()).map(String::length))",
+				"Yavi.<Integer>dynamicSchema().property(am.ik.yavi.meta._AllTypesBeanMeta.STRINGVALUE, Yavi._string(c -> c.notBlank()))",
+				"Yavi.<Integer>reversibleDynamicSchema().property(am.ik.yavi.meta._AllTypesBeanMeta.STRINGVALUE, Yavi._string(c -> c.notBlank()))",
 				// a property that does not know its reverse is not written back
 				"s._string(\"x\").fromMapReversible(x -> x, x -> x)",
 				"r._string(Yavi._string(\"x\").map(String::length))",

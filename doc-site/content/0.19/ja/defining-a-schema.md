@@ -43,6 +43,28 @@ Yavi.schema()
     .apply(::Account)
 ```
 
+## メタデータからのプロパティ
+
+`_property(meta, validator)` は、アノテーションプロセッサ（`@ConstraintTarget` または `@ConstraintTargets`）が生成した `ConstraintMeta` の `name()` をキーとするプロパティを追加します。バリデータは名前を省略して書き、その検証済み型はメタデータのプロパティの型と一致する必要があるため、一致しない場合はコンパイルエラーになります。
+
+```java
+ObjectInputValidator<Signup> signupValidator = Yavi.schema()
+        ._property(_SignupMeta.EMAIL, Yavi._string(c -> c.notBlank().email()))
+        ._property(_SignupMeta.AGE, Yavi._integer(c -> c.greaterThanOrEqual(0)))
+        .fromMap(Signup::new);
+```
+
+値を変換したり `null` を受け入れるバリデータも同じように使えます。`_property` は `Yavi.schema()`、`Yavi.reversibleSchema()`、`DynamicSchema` で利用できます。
+
+```java
+Yavi.schema()
+        ._property(_SignupMeta.EMAIL, Yavi._string(c -> c.notBlank().email()).map(Email::new))
+        ._property(_SignupMeta.NICKNAME, Yavi._string(c -> c.notBlank()).nullable())
+        .fromMap(Signup::new);
+```
+
+`_property` はプロパティ名と型にメタデータを使います。`_embedded` と `_rest` はプロパティ名を持たないため、これまでどおり追加します。
+
 ## 制約
 
 ラムダはその型の制約オブジェクトを受け取ります。そのメソッドが、その型に適用できる制約です。
