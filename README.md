@@ -18,8 +18,8 @@ The design principles are
 * Type safety by construction: a required, nullable or optional value has a different Java type, so NullAway and the Kotlin compiler can check its use; `Validated` is sealed and a reversible validator is checked at compile time
 * No reflection
 * No runtime annotations
-* No required runtime dependency: the JSpecify annotations are `provided` and are not needed at run time
-* An explicit JPMS module (`am.ik.yavi`) that requires no other module at run time and can be linked into a minimal runtime image with `jlink`
+* Only one required dependency: JSpecify, whose jar contains annotations and no runtime code
+* An explicit JPMS module (`am.ik.yavi`) that requires only the JSpecify module besides `java.base` and can be linked into a minimal runtime image with `jlink`
 * Staged builders: a modifier that has no effect does not compile
 
 The classic `ValidatorBuilder` API remains for an object that already exists, as with [Bean Validation](https://beanvalidation.org/), but the schema-first API is the recommended starting point.
