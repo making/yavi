@@ -795,8 +795,8 @@ public class CharSequenceConstraint<T, E extends CharSequence>
 
 	/**
 	 * Requires the value to pass the Luhn check, which is used for credit card numbers.
-	 * The value must consist of decimal digits; a value with any other character is not
-	 * valid. An empty value is valid.
+	 * The value must consist of the ASCII digits {@code 0} to {@code 9}; a value with any
+	 * other character is not valid. An empty value is valid.
 	 *
 	 * <p>
 	 * A violation is reported with the message key {@code charSequence.luhn}.
@@ -818,13 +818,12 @@ public class CharSequenceConstraint<T, E extends CharSequence>
 		final int oddOrEven = digits & 1;
 		long sum = 0;
 		for (int count = 0; count < digits; count++) {
-			int digit;
-			try {
-				digit = Integer.parseInt(cardNumber.charAt(count) + "");
-			}
-			catch (NumberFormatException e) {
+			final char c = cardNumber.charAt(count);
+			// Integer.parseInt would also accept non-ASCII digits such as fullwidth ones
+			if (c < '0' || c > '9') {
 				return false;
 			}
+			int digit = c - '0';
 			if (((count & 1) ^ oddOrEven) == 0) { // not
 				digit *= 2;
 				if (digit > 9) {
