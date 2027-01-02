@@ -4,7 +4,8 @@
 
 YAVI 0.19.0 adds type-level constraint metadata and metadata-named schema properties,
 followed by composable, typed, read-only property paths to `ConstraintMeta`, composable
-reversible validators, type-dispatched validation and partial focus into maps and lists.
+reversible validators, type-dispatched validation, partial focus into maps and lists and
+an object input validator that also gives the validator of typed arguments.
 
 * [Type-level `@ConstraintTargets`](#type-level-constrainttargets)
 * [Constraint metadata in the Schema API](#constraint-metadata-in-the-schema-api)
@@ -12,6 +13,7 @@ reversible validators, type-dispatched validation and partial focus into maps an
 * [Composable reversible validators](#composable-reversible-validators)
 * [Type-dispatched validation](#type-dispatched-validation)
 * [Partial focus into maps and lists](#partial-focus-into-maps-and-lists)
+* [Typed arguments from an object input validator](#typed-arguments-from-an-object-input-validator)
 
 ## Type-level `@ConstraintTargets`
 
@@ -377,3 +379,60 @@ untyped.validate(List.of("a@example.com", "b@example.com", " ")).errors().get(0)
 * Neither preserves reversibility: a focus cannot reconstruct the whole container.
 * `named`, `prefixed`, `formattingWith`, `preprocess` and the other combinators work on
   both.
+
+## Typed arguments from an object input validator
+
+[PR #642](https://github.com/making/yavi/pull/642) makes `fromMap(f)` return an
+`ObjectInputValidator.WithArguments`, which also gives the `ArgumentsNValidator` of the
+same schema with `toArgumentsValidator()`, and `flatFromMap(f)`, `fromMap()` and the
+reversible endings do the same.
+
+Before 0.19, an `ObjectInputValidator` built with `fromMap(f)` only read a map. To
+validate the same properties as typed arguments too, the validators of the properties
+were defined once as shared parts and assembled into both validators:
+
+```java
+ValueValidator<String, String> email = Yavi._string("email", c -> c.notBlank().email());
+ValueValidator<Integer, Integer> age = Yavi._integer("age", c -> c.greaterThanOrEqual(0));
+
+ObjectInputValidator<User> mapValidator = Yavi.schema()
+        ._object("email", email)
+        ._object("age", age)
+        .fromMap(User::new);
+Arguments2Validator<String, Integer, User> argsValidator = ArgumentsValidators
+        .split(email, age)
+        .apply(User::new);
+```
+
+In 0.19, the validator that `fromMap(f)` returns is still an `ObjectInputValidator` and
+gives the validator of typed arguments of the same schema, which is what `apply(f)`
+builds with the same function. The properties, constraints, names and modifiers are the
+same on both sides:
+
+```java
+ObjectInputValidator.WithArguments<Arguments2Validator<String, Integer, User>, User> schema = Yavi
+        .schema()
+        ._string("email", c -> c.notBlank().email())
+        ._integer("age", c -> c.greaterThanOrEqual(0))
+        .fromMap(User::new);
+
+ObjectInputValidator<User> mapValidator = schema; // reads a Map, as before
+Arguments2Validator<String, Integer, User> argsValidator = schema.toArgumentsValidator();
+Validated<User> validated = argsValidator.validate("jd@example.com", 30);
+```
+
+* `flatFromMap(f)` gives the validator that `flatApply(f)` builds, and a validator of
+  one property built with `fromMap()` gives an `Arguments1Validator` (a `ValueValidator`),
+  which is usable as a part of another schema for typed arguments, such as
+  `_object("password", passwordSchema.toArgumentsValidator())`.
+* `constraintOnTarget` and `rejectingUnknownProperties()` keep the validator of typed
+  arguments: `schema.rejectingUnknownProperties().toArgumentsValidator()`.
+* `fromMapReversible` returns an `ObjectInputValidator.Reversible.WithArguments`, and a
+  schema with `_rest` a `WithArgumentsAndRest`; both also give the validator of typed
+  arguments.
+* `ArgumentsValidators.constrained(validator, rules)` is now public; `WithArguments` uses
+  it to keep the validator of typed arguments when a rule is added with
+  `constraintOnTarget`.
+* Existing code that uses `fromMap(f)` as an `ObjectInputValidator` or an
+  `ObjectInputValidator.IgnoringUnknown` compiles unchanged; recompilation is required
+  because the return type changed (see the breaking changes).

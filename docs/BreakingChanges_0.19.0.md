@@ -7,6 +7,7 @@ YAVI 0.19.0 contains the following breaking changes from 0.18.
 * [`org.jspecify:jspecify` is now a compile-scope dependency](#orgjspecifyjspecify-is-now-a-compile-scope-dependency)
 * [`Validation#valueNullable()` is removed](#validationvaluenullable-is-removed)
 * [Kotlin 2.2 or later is required](#kotlin-22-or-later-is-required)
+* [`fromMap` returns a subtype of the object input validator](#frommap-returns-a-subtype-of-the-object-input-validator)
 
 ## `org.jspecify:jspecify` is now a compile-scope dependency
 
@@ -87,3 +88,31 @@ stay on Kotlin 2.1 or earlier, keep using YAVI 0.18.
 
 [#614](https://github.com/making/yavi/pull/614) updates Kotlin to 2.5.0 and language
 version 2.3.
+
+## `fromMap` returns a subtype of the object input validator
+
+In 0.19, `fromMap(f)`, `flatFromMap(f)`, `fromMap()`, `fromMapReversible(f, accessors...)`,
+`flatFromMapReversible(...)` and `fromMapReversible()` of the schema builders return a
+subtype of what they returned in 0.18: an `ObjectInputValidator` that also gives the
+validator of typed arguments. The return types are
+`ObjectInputValidator.WithArguments`, `ObjectInputValidator.WithArgumentsAndRest`,
+`ObjectInputValidator.Reversible.WithArguments` or
+`ObjectInputValidator.Reversible.WithArgumentsAndRest`.
+
+### Who is affected
+
+Code compiled against 0.18 that calls one of these methods fails at runtime with
+`NoSuchMethodError` until it is recompiled.
+
+Source code compiles unchanged: the returned values are still `ObjectInputValidator`,
+`ObjectInputValidator.IgnoringUnknown`, `ObjectInputValidator.Reversible` or
+`ObjectInputValidator.Reversible.IgnoringUnknown`, and they behave as before.
+
+### Migration
+
+Recompile. No source change is required.
+
+### Related pull request
+
+[#642](https://github.com/making/yavi/pull/642) adds the validator of typed arguments to
+the validator returned by `fromMap` and its variants.

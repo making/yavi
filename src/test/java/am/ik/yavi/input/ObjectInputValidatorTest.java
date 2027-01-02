@@ -40,6 +40,7 @@ import am.ik.json.yavi.TinyJsonReader;
 import am.ik.json.yavi.TinyJsonWriter;
 import am.ik.yavi.arguments.Arguments2;
 import am.ik.yavi.arguments.Arguments1Validator;
+import am.ik.yavi.arguments.Arguments2Validator;
 import am.ik.yavi.builder.DynamicSchema;
 import am.ik.yavi.builder.IntegerValidatorBuilder;
 import am.ik.yavi.builder.LocalDateValidatorBuilder;
@@ -1798,6 +1799,169 @@ class ObjectInputValidatorTest {
 			.containsExactly("object.type");
 		assertThatThrownBy(() -> parseJdkJson(duplicated)).isInstanceOf(IllegalStateException.class)
 			.hasStackTraceContaining("Duplicate member name");
+	}
+
+	record AccountSignup(String email, Integer age) {
+	}
+
+	@Test
+	void fromMapGivesTheValidatorOfTypedArguments() {
+		final ObjectInputValidator.WithArguments<Arguments2Validator<String, Integer, AccountSignup>, AccountSignup> validator = Yavi
+			.schema()
+			._string("email", c -> c.notBlank().email())
+			._integer("age", c -> c.greaterThanOrEqual(0))
+			.fromMap(AccountSignup::new);
+		// the validator reads a map as before
+		final ObjectInputValidator<AccountSignup> mapValidator = validator;
+		assertThat(mapValidator.validate(input("email", "a@example.com", "age", 20)).value())
+			.isEqualTo(new AccountSignup("a@example.com", 20));
+		// and gives the validator of the same arguments given as typed values
+		final Arguments2Validator<String, Integer, AccountSignup> argsValidator = validator.toArgumentsValidator();
+		assertThat(argsValidator.validate("a@example.com", 20).value())
+			.isEqualTo(new AccountSignup("a@example.com", 20));
+		// the constraints, names and messages are the same
+		assertThat(argsValidator.validate(" ", -1).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactlyElementsOf(mapValidator.validate(input("email", " ", "age", -1))
+				.errors()
+				.stream()
+				.map(violation -> tuple(violation.name(), violation.messageKey()))
+				.toList());
+		assertThat(argsValidator.validate(null, null).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactlyElementsOf(mapValidator.validate(input("email", null, "age", null))
+				.errors()
+				.stream()
+				.map(violation -> tuple(violation.name(), violation.messageKey()))
+				.toList());
+		// a rule on the created object is checked by the validator of the map and by the
+		// validator of typed arguments
+		final var withRule = validator.constraintOnTarget(signup -> signup.age() >= 18, "age",
+				ViolationMessage.of("signup.adult", "\"{0}\" must be 18 or older"));
+		assertThat(withRule.validate(input("email", "a@example.com", "age", 17)).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::message)
+			.containsExactly(tuple("age", "\"age\" must be 18 or older"));
+		assertThat(withRule.toArgumentsValidator().validate("a@example.com", 17).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::message)
+			.containsExactly(tuple("age", "\"age\" must be 18 or older"));
+		// rejecting unknown keys keeps the validator of typed arguments
+		final var rejecting = validator.rejectingUnknownProperties();
+		assertThat(rejecting.validate(input("email", "a@example.com", "age", 20, "role", "ADMIN")).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactly(tuple("role", "object.unknownProperty"));
+		assertThat(rejecting.toArgumentsValidator().validate("a@example.com", 20).value())
+			.isEqualTo(new AccountSignup("a@example.com", 20));
+		assertThat(rejecting
+			.constraintOnTarget(signup -> signup.age() >= 18, "age",
+					ViolationMessage.of("signup.adult", "\"{0}\" must be 18 or older"))
+			.toArgumentsValidator()
+			.validate("a@example.com", 17)
+			.errors()).extracting(ConstraintViolation::name).containsExactly("age");
+	}
+
+	@Test
+	void flatFromMapGivesTheValidatorOfTypedArguments() {
+		final var validator = Yavi.schema()
+			._localDate("start", c -> c.notNull())
+			._localDate("end", c -> c.notNull())
+			.flatFromMap(DateRange::parse);
+		// the validator reads a map as before
+		assertThat(validator.validate(input("start", "2026-01-01", "end", "2026-01-31")).value())
+			.isEqualTo(new DateRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)));
+		// and gives the validator of the same arguments given as typed values
+		final Arguments2Validator<LocalDate, LocalDate, DateRange> argsValidator = validator.toArgumentsValidator();
+		assertThat(argsValidator.validate(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)).value())
+			.isEqualTo(new DateRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)));
+		assertThat(argsValidator.validate(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 31)).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactly(tuple("", "dateRange.invalid"));
+	}
+
+	@Test
+	void singlePropertySchemaGivesAValueValidatorOfTypedArguments() {
+		final ObjectInputValidator.WithArguments<Arguments1Validator<String, String>, String> schema = Yavi.schema()
+			._string("password", c -> c.greaterThanOrEqual(8))
+			.fromMap();
+		final Arguments1Validator<String, String> password = schema.toArgumentsValidator();
+		assertThat(password.validate("secret-password").value()).isEqualTo("secret-password");
+		assertThat(password.validate("short").errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactly(tuple("password", "container.greaterThanOrEqual"));
+		// the validator is the value validator of a typed value, usable where one is
+		// expected
+		record Account(String name, String password) {
+		}
+		final var account = Yavi.schema()
+			._string("name", c -> c.notBlank())
+			._object("password", password)
+			.apply(Account::new);
+		assertThat(account.validate("Taro", "secret-password").value())
+			.isEqualTo(new Account("Taro", "secret-password"));
+		assertThat(account.validate("Taro", "short").errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactly(tuple("password", "container.greaterThanOrEqual"));
+	}
+
+	record Contact(String name, Optional<Integer> age) {
+	}
+
+	@Test
+	void fromMapReversibleGivesTheValidatorOfTypedArguments() {
+		final ObjectInputValidator.Reversible.WithArguments<Arguments2Validator<String, Integer, Contact>, Contact> validator = Yavi
+			.reversibleSchema()
+			._string("name", c -> c.notBlank())
+			._integer("age")
+			.optional()
+			.fromMapReversible(Contact::new, Contact::name, Contact::age);
+		// the validator reads and writes a map as before
+		final ObjectInputValidator.Reversible<Contact> mapValidator = validator;
+		assertThat(mapValidator.validate(input("name", "Taro")).value())
+			.isEqualTo(new Contact("Taro", Optional.empty()));
+		assertThat(validator.toMap(new Contact("Taro", Optional.of(20)))).containsExactly(entry("name", "Taro"),
+				entry("age", 20));
+		// and gives the validator of the same arguments given as typed values
+		final Arguments2Validator<String, Integer, Contact> argsValidator = validator.toArgumentsValidator();
+		assertThat(argsValidator.validate("Taro", 20).value()).isEqualTo(new Contact("Taro", Optional.of(20)));
+		assertThat(argsValidator.validate("Taro", null).value()).isEqualTo(new Contact("Taro", Optional.empty()));
+		assertThat(argsValidator.validate(" ", null).errors()).extracting(ConstraintViolation::name)
+			.containsExactly("name");
+		// a rule on the created object and rejecting unknown keys keep the validator of
+		// typed arguments
+		final var withRule = validator
+			.constraintOnTarget(contact -> true, "name", ViolationMessage.of("contact.ok", "ok"))
+			.rejectingUnknownProperties();
+		assertThat(withRule.validate(input("name", "Taro", "role", "ADMIN")).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactly(tuple("role", "object.unknownProperty"));
+		assertThat(withRule.toArgumentsValidator().validate("Taro", null).value())
+			.isEqualTo(new Contact("Taro", Optional.empty()));
+		assertThat(withRule.toMap(new Contact("Taro", Optional.empty()))).containsEntry("name", "Taro");
+	}
+
+	record Settings(String name, Map<String, String> rest) {
+	}
+
+	@Test
+	void restSchemaGivesTheValidatorOfTypedArguments() {
+		final var validator = Yavi.schema()
+			._string("name", c -> c.notBlank())
+			._rest(Yavi._string(c -> c.notBlank()))
+			.fromMap(Settings::new);
+		assertThat(validator.validate(input("name", "a", "x", "y")).value())
+			.isEqualTo(new Settings("a", Map.of("x", "y")));
+		final var argsValidator = validator.toArgumentsValidator();
+		assertThat(argsValidator.validate("a", Map.of("x", "y")).value())
+			.isEqualTo(new Settings("a", Map.of("x", "y")));
+		assertThat(argsValidator.validate(" ", Map.of("x", " ")).errors())
+			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
+			.containsExactly(tuple("name", "charSequence.notBlank"), tuple("x", "charSequence.notBlank"));
+		final var withRule = validator.constraintOnTarget(settings -> !settings.name().equals("reserved"), "name",
+				ViolationMessage.of("settings.reserved", "\"{0}\" is reserved"));
+		assertThat(withRule.validate(input("name", "reserved")).errors()).extracting(ConstraintViolation::message)
+			.containsExactly("\"name\" is reserved");
+		assertThat(withRule.toArgumentsValidator().validate("reserved", Map.of()).errors())
+			.extracting(ConstraintViolation::message)
+			.containsExactly("\"name\" is reserved");
 	}
 
 }

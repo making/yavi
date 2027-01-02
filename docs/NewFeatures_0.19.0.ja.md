@@ -5,7 +5,7 @@
 YAVI 0.19.0 では、型レベルの制約メタデータとメタデータで名前を付けるスキーマの
 プロパティが加わり、続いて `ConstraintMeta` に対する合成可能で型付きの読み取り専用
 プロパティパス、合成可能な可逆バリデータ、型による検証の振り分け、Map とリストへの
-部分フォーカスが加わりました。
+部分フォーカス、ObjectInputValidator から取得できる型付き引数のバリデータが加わりました。
 
 * [型レベルの `@ConstraintTargets`](#型レベルの-constrainttargets)
 * [スキーマ API での制約メタデータ](#スキーマ-api-での制約メタデータ)
@@ -13,6 +13,7 @@ YAVI 0.19.0 では、型レベルの制約メタデータとメタデータで�
 * [合成可能な可逆バリデータ](#合成可能な可逆バリデータ)
 * [型による検証の振り分け](#型による検証の振り分け)
 * [Map とリストへの部分フォーカス](#map-とリストへの部分フォーカス)
+* [ObjectInputValidator から ArgumentsNValidator を取得する](#objectinputvalidator-から-argumentsnvalidator-を取得する)
 
 ## 型レベルの `@ConstraintTargets`
 
@@ -373,3 +374,61 @@ untyped.validate(List.of("a@example.com", "b@example.com", " ")).errors().get(0)
   記述は要素が記述されていない配列です。
 * どちらも可逆性は保ちません。フォーカスはコンテナ全体を再構築できないためです。
 * `named`、`prefixed`、`formattingWith`、`preprocess` などの組み合わせは、どちらにも使えます。
+
+## ObjectInputValidator から ArgumentsNValidator を取得する
+
+[PR #642](https://github.com/making/yavi/pull/642) で、`fromMap(f)` は
+`ObjectInputValidator.WithArguments` を返すようになり、`toArgumentsValidator()` で
+同じスキーマの `ArgumentsNValidator` も取得できるようになりました。`flatFromMap(f)`、
+`fromMap()`、可逆な終わり方も同様です。
+
+0.19 より前は、`fromMap(f)` で作った `ObjectInputValidator` は Map を読むことしか
+できませんでした。同じプロパティを型付き引数としても検証するには、プロパティの
+バリデータを共通部品として定義し、2 つのバリデータに組み立てていました。
+
+```java
+ValueValidator<String, String> email = Yavi._string("email", c -> c.notBlank().email());
+ValueValidator<Integer, Integer> age = Yavi._integer("age", c -> c.greaterThanOrEqual(0));
+
+ObjectInputValidator<User> mapValidator = Yavi.schema()
+        ._object("email", email)
+        ._object("age", age)
+        .fromMap(User::new);
+Arguments2Validator<String, Integer, User> argsValidator = ArgumentsValidators
+        .split(email, age)
+        .apply(User::new);
+```
+
+0.19 では、`fromMap(f)` が返すバリデータは `ObjectInputValidator` のまま、
+`toArgumentsValidator()` で同じスキーマの型付き引数のバリデータを返します。これは
+`apply(f)` が同じ関数で作るバリデータと同じで、プロパティ、制約、名前、修飾子は両側で
+一致します。
+
+```java
+ObjectInputValidator.WithArguments<Arguments2Validator<String, Integer, User>, User> schema = Yavi
+        .schema()
+        ._string("email", c -> c.notBlank().email())
+        ._integer("age", c -> c.greaterThanOrEqual(0))
+        .fromMap(User::new);
+
+ObjectInputValidator<User> mapValidator = schema; // reads a Map, as before
+Arguments2Validator<String, Integer, User> argsValidator = schema.toArgumentsValidator();
+Validated<User> validated = argsValidator.validate("jd@example.com", 30);
+```
+
+* `flatFromMap(f)` は `flatApply(f)` が作るバリデータを返します。`fromMap()` で作った
+  1 プロパティのバリデータは `Arguments1Validator`（`ValueValidator`）を返し、
+  `_object("password", passwordSchema.toArgumentsValidator())` のように型付き引数の
+  スキーマの部品として使えます。
+* `constraintOnTarget` と `rejectingUnknownProperties()` は型付き引数のバリデータを
+  保持します。`schema.rejectingUnknownProperties().toArgumentsValidator()` はそのまま
+  使えます。
+* `fromMapReversible` は `ObjectInputValidator.Reversible.WithArguments` を返し、
+  `_rest` を使ったスキーマは `WithArgumentsAndRest` を返します。どちらも型付き引数の
+  バリデータを取得できます。
+* `ArgumentsValidators.constrained(validator, rules)` が public になりました。
+  `WithArguments` は `constraintOnTarget` で規則を追加したときに型付き引数のバリデータの
+  型を保つためにそれを使います。
+* `fromMap(f)` を `ObjectInputValidator` または `ObjectInputValidator.IgnoringUnknown`
+  として使っている既存のコードはそのままコンパイルできます。戻り値の型が変わったため、
+  再コンパイルが必要です（破壊的変更を参照）。

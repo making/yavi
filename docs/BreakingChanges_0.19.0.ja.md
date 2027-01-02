@@ -7,6 +7,7 @@ YAVI 0.19.0 には、0.18 に対して互換性のない変更があります。
 * [`org.jspecify:jspecify` が compile スコープの依存になった](#orgjspecifyjspecify-が-compile-スコープの依存になった)
 * [`Validation#valueNullable()` の削除](#validationvaluenullable-の削除)
 * [Kotlin 2.2 以降が必要になった](#kotlin-22-以降が必要になった)
+* [`fromMap` がオブジェクト入力バリデータのサブタイプを返すようになった](#frommap-がオブジェクト入力バリデータのサブタイプを返すようになった)
 
 ## `org.jspecify:jspecify` が compile スコープの依存になった
 
@@ -68,3 +69,21 @@ Kotlin 2.1 以前のコンパイラで Kotlin から YAVI を使っているプ�
 ### 関連するプルリクエスト
 
 [#614](https://github.com/making/yavi/pull/614) が Kotlin を 2.5.0、言語バージョンを 2.3 に更新します。
+
+## `fromMap` がオブジェクト入力バリデータのサブタイプを返すようになった
+
+0.19 では、スキーマビルダーの `fromMap(f)`、`flatFromMap(f)`、`fromMap()`、`fromMapReversible(f, accessors...)`、`flatFromMapReversible(...)`、`fromMapReversible()` が、0.18 で返していた型のサブタイプを返します。型付き引数のバリデータも取得できる `ObjectInputValidator` で、戻り値の型は `ObjectInputValidator.WithArguments`、`ObjectInputValidator.WithArgumentsAndRest`、`ObjectInputValidator.Reversible.WithArguments`、`ObjectInputValidator.Reversible.WithArgumentsAndRest` のいずれかです。
+
+### 影響を受けるユーザー
+
+0.18 に対してコンパイルされたコードでこれらのメソッドを呼んでいると、再コンパイルするまで実行時に `NoSuchMethodError` で失敗します。
+
+ソースコードはそのままコンパイルできます。戻り値は `ObjectInputValidator`、`ObjectInputValidator.IgnoringUnknown`、`ObjectInputValidator.Reversible`、`ObjectInputValidator.Reversible.IgnoringUnknown` のままで、動作も変わりません。
+
+### 移行手順
+
+再コンパイルします。ソースの変更は必要ありません。
+
+### 関連するプルリクエスト
+
+[#642](https://github.com/making/yavi/pull/642) が `fromMap` とその変種が返すバリデータに型付き引数のバリデータを加えます。
