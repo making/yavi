@@ -28,6 +28,7 @@ import am.ik.yavi.core.Validated;
 import am.ik.yavi.core.ValueDescription;
 import am.ik.yavi.core.ValueValidator;
 import am.ik.yavi.core.ViolationMessage;
+import am.ik.yavi.meta.ConstraintMeta;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -822,6 +823,26 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 		}
 
 		/**
+		 * Returns a view that writes only the properties selected by the given constraint
+		 * metadata or composed property paths, and that this view writes.
+		 *
+		 * <p>
+		 * Each path is converted to the string path by joining its
+		 * {@linkplain ConstraintMeta#names() names} with {@code .} and is handled like
+		 * {@link #including(String, String...)}: for example a composed path whose names
+		 * are {@code [address, city]} is named {@code address.city}.
+		 * @param path the constraint metadata or composed path of a property
+		 * @param paths the constraint metadata or composed paths of the other properties
+		 * @return a view of the given properties, which only writes
+		 * @throws IllegalArgumentException if this validator does not define a property
+		 * of a given path, or as {@link PropertyView#including(String, String...)} states
+		 * @since 0.19.0
+		 */
+		public PropertyView<X> including(ConstraintMeta<?, ?> path, ConstraintMeta<?, ?>... paths) {
+			return this.including(PropertyView.pathOf(path), PropertyView.pathsOf(paths));
+		}
+
+		/**
 		 * Returns a view that writes the properties of an object except the given ones
 		 * and those that are {@linkplain am.ik.yavi.builder.Withholdable#withheld()
 		 * withheld}.
@@ -846,6 +867,27 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 		 */
 		public PropertyView<X> excluding(String name, String... names) {
 			return PropertyView.of(this::write, this.description()).excluding(name, names);
+		}
+
+		/**
+		 * Returns a view that writes the properties of an object except the ones selected
+		 * by the given constraint metadata or composed property paths, and those that are
+		 * withheld.
+		 *
+		 * <p>
+		 * Each path is converted to the string path by joining its
+		 * {@linkplain ConstraintMeta#names() names} with {@code .} and is handled like
+		 * {@link #excluding(String, String...)}: for example a composed path whose names
+		 * are {@code [address, city]} is named {@code address.city}.
+		 * @param path the constraint metadata or composed path of a property
+		 * @param paths the constraint metadata or composed paths of the other properties
+		 * @return a view without the given properties, which only writes
+		 * @throws IllegalArgumentException if this validator does not define a property
+		 * of a given path, or as {@link #excluding(String, String...)} states
+		 * @since 0.19.0
+		 */
+		public PropertyView<X> excluding(ConstraintMeta<?, ?> path, ConstraintMeta<?, ?>... paths) {
+			return this.excluding(PropertyView.pathOf(path), PropertyView.pathsOf(paths));
 		}
 
 		/**

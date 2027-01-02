@@ -29,6 +29,7 @@ import am.ik.yavi.core.ValueValidator;
 import am.ik.yavi.core.ViolationMessage;
 import am.ik.yavi.input.ObjectInputValidator;
 import am.ik.yavi.input.PropertyMessages;
+import am.ik.yavi.meta.ConstraintMeta;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -99,6 +100,26 @@ record ArgumentDefinition<A, R extends @Nullable Object> (@Nullable String name,
 			Function<InputReader<Object>, ValueValidator<Object, R>> untyped, Source source, boolean neverNull) {
 		this(name, validator, untyped, source, ObjectInputValidator.Strictness.ABSENT_AS_NULL, neverNull,
 				PropertyMessages.none(), null, false);
+	}
+
+	/**
+	 * Returns the property name of a schema property named by the given metadata.
+	 *
+	 * <p>
+	 * A schema property is a flat key of the input map, so a composed path that names
+	 * several properties cannot be read as a nested key and is rejected. Define the
+	 * parent object with {@code _object(...)} and the property in its validator instead.
+	 * @param meta the metadata of the property
+	 * @return the property name
+	 * @throws IllegalArgumentException if {@code meta} names more than one property
+	 */
+	static String propertyName(ConstraintMeta<?, ?> meta) {
+		if (meta.names().size() > 1) {
+			throw new IllegalArgumentException("The property '" + String.join(".", meta.names())
+					+ "' is a composed path. A schema property is a flat key of the input map: "
+					+ "define the parent object with _object(...) and the property in its validator.");
+		}
+		return meta.name();
 	}
 
 	/**

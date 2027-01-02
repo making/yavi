@@ -95,6 +95,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -133,7 +134,8 @@ import org.jspecify.annotations.Nullable;
  * Besides property constraints, the builder supports nested object validation
  * ({@link #nest(Function, String, Validator)}), element validation for collections, maps
  * and arrays ({@link #forEach(ToCollection, String, Validator)}), conditional validation
- * ({@link #constraintOnCondition(ConstraintCondition, Validator)}), constraint groups
+ * ({@link #constraintOnCondition(ConstraintCondition, Validator)}), variant-specific
+ * validation of a typed target ({@link #caseOf(Class, Validator)}), constraint groups
  * ({@link #constraintOnGroup(ConstraintGroup, Validator)}), validation of the target
  * itself ({@link #constraintOnTarget(Predicate, String, ViolationMessage)}), custom
  * message formatting ({@link #messageFormatter(MessageFormatter)}), fail-fast mode
@@ -351,7 +353,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(StringConstraintMeta<T> meta,
 			Function<CharSequenceConstraint<T, String>, CharSequenceConstraint<T, String>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, CharSequenceConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, CharSequenceConstraint::new);
 	}
 
 	/**
@@ -419,7 +421,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(BooleanConstraintMeta<T> meta,
 			Function<BooleanConstraint<T>, BooleanConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, BooleanConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, BooleanConstraint::new);
 	}
 
 	/**
@@ -466,7 +468,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(CharacterConstraintMeta<T> meta,
 			Function<CharacterConstraint<T>, CharacterConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, CharacterConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, CharacterConstraint::new);
 	}
 
 	/**
@@ -510,7 +512,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(ByteConstraintMeta<T> meta,
 			Function<ByteConstraint<T>, ByteConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, ByteConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, ByteConstraint::new);
 	}
 
 	/**
@@ -554,7 +556,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(ShortConstraintMeta<T> meta,
 			Function<ShortConstraint<T>, ShortConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, ShortConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, ShortConstraint::new);
 	}
 
 	/**
@@ -599,7 +601,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(IntegerConstraintMeta<T> meta,
 			Function<IntegerConstraint<T>, IntegerConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, IntegerConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, IntegerConstraint::new);
 	}
 
 	/**
@@ -643,7 +645,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(LongConstraintMeta<T> meta,
 			Function<LongConstraint<T>, LongConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, LongConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, LongConstraint::new);
 	}
 
 	/**
@@ -687,7 +689,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(FloatConstraintMeta<T> meta,
 			Function<FloatConstraint<T>, FloatConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, FloatConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, FloatConstraint::new);
 	}
 
 	/**
@@ -732,7 +734,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(DoubleConstraintMeta<T> meta,
 			Function<DoubleConstraint<T>, DoubleConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, DoubleConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, DoubleConstraint::new);
 	}
 
 	/**
@@ -778,7 +780,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(BigIntegerConstraintMeta<T> meta,
 			Function<BigIntegerConstraint<T>, BigIntegerConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, BigIntegerConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, BigIntegerConstraint::new);
 	}
 
 	/**
@@ -824,7 +826,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(BigDecimalConstraintMeta<T> meta,
 			Function<BigDecimalConstraint<T>, BigDecimalConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, BigDecimalConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, BigDecimalConstraint::new);
 	}
 
 	/**
@@ -871,7 +873,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(LocalTimeConstraintMeta<T> meta,
 			Function<LocalTimeConstraint<T>, LocalTimeConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, LocalTimeConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, LocalTimeConstraint::new);
 	}
 
 	/**
@@ -919,7 +921,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(LocalDateConstraintMeta<T> meta,
 			Function<LocalDateConstraint<T>, LocalDateConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, LocalDateConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, LocalDateConstraint::new);
 	}
 
 	/**
@@ -967,7 +969,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(LocalDateTimeConstraintMeta<T> meta,
 			Function<LocalDateTimeConstraint<T>, LocalDateTimeConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, LocalDateTimeConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, LocalDateTimeConstraint::new);
 	}
 
 	/**
@@ -1016,7 +1018,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(ZonedDateTimeConstraintMeta<T> meta,
 			Function<ZonedDateTimeConstraint<T>, ZonedDateTimeConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, ZonedDateTimeConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, ZonedDateTimeConstraint::new);
 	}
 
 	/**
@@ -1065,7 +1067,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(OffsetDateTimeConstraintMeta<T> meta,
 			Function<OffsetDateTimeConstraint<T>, OffsetDateTimeConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, OffsetDateTimeConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, OffsetDateTimeConstraint::new);
 	}
 
 	/**
@@ -1114,7 +1116,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(InstantConstraintMeta<T> meta,
 			Function<InstantConstraint<T>, InstantConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, InstantConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, InstantConstraint::new);
 	}
 
 	/**
@@ -1162,7 +1164,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(YearMonthConstraintMeta<T> meta,
 			Function<YearMonthConstraint<T>, YearMonthConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, YearMonthConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, YearMonthConstraint::new);
 	}
 
 	/**
@@ -1209,7 +1211,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraint(YearConstraintMeta<T> meta,
 			Function<YearConstraint<T>, YearConstraint<T>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, YearConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, YearConstraint::new);
 	}
 
 	/**
@@ -1741,6 +1743,76 @@ public class ValidatorBuilder<T> {
 	}
 
 	/**
+	 * Adds a validator that is applied only when the target object is an instance of the
+	 * given type, for constraints that hold for one variant of a typed object such as an
+	 * implementation of a sealed interface.
+	 *
+	 * <p>
+	 * The type check is evaluated at validation time, like the condition of
+	 * {@link #constraintOnCondition(ConstraintCondition, Validator)}. When the target is
+	 * an instance of {@code type}, it is validated with the given validator and its
+	 * violations are reported alongside the other constraints, with the names and paths
+	 * built for {@code type}. They are accumulated unless the given validator or this
+	 * builder is fail-fast. Any other target is not validated by the given validator.
+	 *
+	 * <p>
+	 * Example: <pre>{@code
+	 * sealed interface Payment permits Card, Transfer {}
+	 * record Card(String number) implements Payment {}
+	 * record Transfer(String accountNumber) implements Payment {}
+	 *
+	 * Validator<Payment> validator = ValidatorBuilder.<Payment>of()
+	 *     .caseOf(Card.class, ValidatorBuilder.<Card>of()
+	 *         ._string(Card::number, "number", c -> c.notBlank().pattern("[0-9]{16}"))
+	 *         .build())
+	 *     .caseOf(Transfer.class, b -> b._string(Transfer::accountNumber, "accountNumber", c -> c.notBlank()))
+	 *     .build();
+	 * }</pre>
+	 * @param <S> the type of the variant
+	 * @param type the type of the variant
+	 * @param validator the validator applied to a target that is an instance of
+	 * {@code type}
+	 * @return this builder
+	 * @throws NullPointerException if {@code type} or {@code validator} is {@code null}
+	 * @since 0.19.0
+	 * @see #caseOf(Class, ValidatorBuilderConverter)
+	 */
+	public <S extends T> ValidatorBuilder<T> caseOf(Class<S> type, Validator<S> validator) {
+		Objects.requireNonNull(type, "'type' must not be null.");
+		Objects.requireNonNull(validator, "'validator' must not be null.");
+		final ConstraintCondition<T> condition = (target, constraintContext) -> target != null
+				&& type.isInstance(target);
+		final Function<T, @Nullable S> nested = target -> type.isInstance(target) ? type.cast(target) : null;
+		final Validatable<T> nestedValidator = new NestedValidator<>(nested, validator, "", List.of());
+		this.conditionalValidators.add(new Pair<>(condition, nestedValidator));
+		return this;
+	}
+
+	/**
+	 * Adds a validator defined by a builder converter that is applied only when the
+	 * target object is an instance of the given type, as
+	 * {@link #caseOf(Class, Validator)} does.
+	 *
+	 * <p>
+	 * A new builder is created, passed to {@code constraints} and built into a validator,
+	 * which is applied to a target that is an instance of {@code type}. The new builder
+	 * uses the message key separator of this builder.
+	 * @param <S> the type of the variant
+	 * @param type the type of the variant
+	 * @param constraints a function that configures a new builder with the
+	 * variant-specific constraints
+	 * @return this builder
+	 * @throws NullPointerException if {@code type} or {@code constraints} is {@code null}
+	 * @since 0.19.0
+	 * @see #caseOf(Class, Validator)
+	 */
+	public <S extends T> ValidatorBuilder<T> caseOf(Class<S> type, ValidatorBuilderConverter<S> constraints) {
+		Objects.requireNonNull(type, "'type' must not be null.");
+		Objects.requireNonNull(constraints, "'constraints' must not be null.");
+		return this.caseOf(type, constraints.apply(new ValidatorBuilder<>(this.messageKeySeparator)).build());
+	}
+
+	/**
 	 * Adds an object constraint for a property of any type.
 	 *
 	 * <p>
@@ -1787,7 +1859,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public <E> ValidatorBuilder<T> constraint(ObjectConstraintMeta<T, E> meta,
 			Function<ObjectConstraint<T, E>, ObjectConstraint<T, E>> c) {
-		return this.constraint(meta.toValue(), meta.name(), c, ObjectConstraint::new);
+		return this.constraint(meta.toValue(), meta.names(), c, ObjectConstraint::new);
 	}
 
 	/**
@@ -2179,16 +2251,18 @@ public class ValidatorBuilder<T> {
 	}
 
 	/**
-	 * Adds a nested validator for a property selected by a generated meta object. The
-	 * property name and extractor are taken from {@code meta}.
+	 * Adds a nested validator for a property selected by a generated meta object or a
+	 * composed property path. The flat name of the property is the names of {@code meta}
+	 * joined with the message key separator of this builder, and the prefix of nested
+	 * violations has one {@link PathSegment.Property} per name.
 	 * @param <N> the type of the nested property
-	 * @param meta the generated metadata for the property
+	 * @param meta the metadata or composed path of the property
 	 * @param validator the validator whose constraints are applied to the nested property
 	 * @return this builder
 	 * @see #nest(Function, String, Validator)
 	 */
 	public <N> ValidatorBuilder<T> nest(ObjectConstraintMeta<T, N> meta, Validator<N> validator) {
-		return this.nest(target -> meta.toValue().apply(target), meta.name(), validator, NullAs.INVALID);
+		return this.nest(meta.toValue(), meta.names(), validator, NullAs.INVALID);
 	}
 
 	/**
@@ -2208,16 +2282,18 @@ public class ValidatorBuilder<T> {
 
 	/**
 	 * Adds a nested validator defined by a builder converter for a property selected by a
-	 * generated meta object.
+	 * generated meta object or a composed property path. The flat name and the structured
+	 * prefix path are derived from {@code meta.names()} as
+	 * {@link #nest(ObjectConstraintMeta, Validator)} states.
 	 * @param <N> the type of the nested property
-	 * @param meta the generated metadata for the property
+	 * @param meta the metadata or composed path of the property
 	 * @param converter a function that configures a new builder with the nested
 	 * constraints
 	 * @return this builder
 	 * @see #nest(Function, String, ValidatorBuilderConverter)
 	 */
 	public <N> ValidatorBuilder<T> nest(ObjectConstraintMeta<T, N> meta, ValidatorBuilderConverter<N> converter) {
-		return this.nest(target -> meta.toValue().apply(target), meta.name(), converter, NullAs.INVALID);
+		return this.nest(meta.toValue(), meta.names(), converter, NullAs.INVALID);
 	}
 
 	/**
@@ -2245,16 +2321,18 @@ public class ValidatorBuilder<T> {
 	}
 
 	/**
-	 * Adds a nested validator for a property selected by a generated meta object,
-	 * validating only when the property is not {@code null}.
+	 * Adds a nested validator for a property selected by a generated meta object or a
+	 * composed property path, validating only when the property is not {@code null}. The
+	 * flat name and the structured prefix path are derived from {@code meta.names()} as
+	 * {@link #nest(ObjectConstraintMeta, Validator)} states.
 	 * @param <N> the type of the nested property
-	 * @param meta the generated metadata for the property
+	 * @param meta the metadata or composed path of the property
 	 * @param validator the validator whose constraints are applied to the nested property
 	 * @return this builder
 	 * @see #nestIfPresent(Function, String, Validator)
 	 */
 	public <N> ValidatorBuilder<T> nestIfPresent(ObjectConstraintMeta<T, N> meta, Validator<N> validator) {
-		return this.nest(target -> meta.toValue().apply(target), meta.name(), validator, NullAs.VALID);
+		return this.nest(meta.toValue(), meta.names(), validator, NullAs.VALID);
 	}
 
 	/**
@@ -2275,9 +2353,12 @@ public class ValidatorBuilder<T> {
 
 	/**
 	 * Adds a nested validator defined by a builder converter for a property selected by a
-	 * generated meta object, validating only when the property is not {@code null}.
+	 * generated meta object or a composed property path, validating only when the
+	 * property is not {@code null}. The flat name and the structured prefix path are
+	 * derived from {@code meta.names()} as {@link #nest(ObjectConstraintMeta, Validator)}
+	 * states.
 	 * @param <N> the type of the nested property
-	 * @param meta the generated metadata for the property
+	 * @param meta the metadata or composed path of the property
 	 * @param converter a function that configures a new builder with the nested
 	 * constraints
 	 * @return this builder
@@ -2285,7 +2366,7 @@ public class ValidatorBuilder<T> {
 	 */
 	public <N> ValidatorBuilder<T> nestIfPresent(ObjectConstraintMeta<T, N> meta,
 			ValidatorBuilderConverter<N> converter) {
-		return this.nest(target -> meta.toValue().apply(target), meta.name(), converter, NullAs.VALID);
+		return this.nest(meta.toValue(), meta.names(), converter, NullAs.VALID);
 	}
 
 	/**
@@ -2305,6 +2386,49 @@ public class ValidatorBuilder<T> {
 		Deque<ConstraintPredicate<V>> predicates = c.apply(constraint).predicates();
 		this.predicatesList.add(new ConstraintPredicates<>(f, name, predicates));
 		return this;
+	}
+
+	/**
+	 * Adds the predicates configured by {@code c} on a new constraint created by
+	 * {@code supplier} for the property reached through the given names.
+	 *
+	 * <p>
+	 * The flat name of the property is the names joined with the message key separator of
+	 * this builder, and its structured path has one {@link PathSegment.Property} per
+	 * name. A single name behaves like
+	 * {@link #constraint(Function, String, Function, Supplier)}.
+	 * @param <V> the type of the property value
+	 * @param <C> the type of the constraint
+	 * @param f function that extracts the property from the target object
+	 * @param names the property names from the target object to the property, in order
+	 * @param c function that configures the constraint
+	 * @param supplier creates the constraint instance
+	 * @return this builder
+	 * @since 0.19.0
+	 */
+	protected final <V, C extends Constraint<T, V, C>> ValidatorBuilder<T> constraint(
+			Function<T, ? extends @Nullable V> f, List<String> names, Function<C, C> c, Supplier<C> supplier) {
+		C constraint = supplier.get();
+		Deque<ConstraintPredicate<V>> predicates = c.apply(constraint).predicates();
+		this.predicatesList.add(
+				new ConstraintPredicates<>(f, String.join(this.messageKeySeparator, names), pathOf(names), predicates));
+		return this;
+	}
+
+	/**
+	 * Returns the structured path of the property reached through the given names: a
+	 * single name is one property segment, as {@link PathSegment#of(String)} states, and
+	 * several names are one property segment per name.
+	 */
+	private static List<PathSegment> pathOf(List<String> names) {
+		if (names.size() == 1) {
+			return PathSegment.of(names.get(0));
+		}
+		final List<PathSegment> path = new ArrayList<>(names.size());
+		for (String name : names) {
+			path.add(new PathSegment.Property(name));
+		}
+		return List.copyOf(path);
 	}
 
 	/**
@@ -2356,13 +2480,24 @@ public class ValidatorBuilder<T> {
 	 */
 	protected final <N> ValidatorBuilder<T> nest(Function<T, @Nullable N> nested, String name,
 			ValidatorBuilderConverter<N> converter, NullAs nullAs) {
+		return this.nest(nested, List.of(name), converter, nullAs);
+	}
+
+	/**
+	 * Adds a nested validator defined by a builder converter for a property reached
+	 * through the given names.
+	 */
+	private <N> ValidatorBuilder<T> nest(Function<T, @Nullable N> nested, List<String> names,
+			ValidatorBuilderConverter<N> converter, NullAs nullAs) {
 		if (!nullAs.skipNull()) {
-			this.constraintOnObject(nested, name, Constraint::notNull);
+			this.constraint(nested, names, Constraint::notNull, ObjectConstraint::new);
 		}
+		final String name = String.join(this.messageKeySeparator, names);
+		final List<PathSegment> path = pathOf(names);
 		ValidatorBuilder<N> builder = converter.apply(new ValidatorBuilder<>(this.messageKeySeparator));
-		builder.predicatesList.forEach(this.appendNestedPredicates(nested, name, false));
-		builder.conditionalValidators.forEach(this.appendNestedConditionalValidator(nested, name));
-		builder.collectionValidators.forEach(appendNestedCollectionValidator(nested, name));
+		builder.predicatesList.forEach(this.appendNestedPredicates(nested, name, path, false));
+		builder.conditionalValidators.forEach(this.appendNestedConditionalValidator(nested, name, path));
+		builder.collectionValidators.forEach(appendNestedCollectionValidator(nested, name, path));
 		return this;
 	}
 
@@ -2378,24 +2513,33 @@ public class ValidatorBuilder<T> {
 	 */
 	protected final <N> ValidatorBuilder<T> nest(Function<T, @Nullable N> nested, String name, Validator<N> validator,
 			NullAs nullAs) {
+		return this.nest(nested, List.of(name), validator, nullAs);
+	}
+
+	/**
+	 * Adds a nested validator for a property reached through the given names.
+	 */
+	private <N> ValidatorBuilder<T> nest(Function<T, @Nullable N> nested, List<String> names, Validator<N> validator,
+			NullAs nullAs) {
 		if (!nullAs.skipNull()) {
-			this.constraintOnObject(nested, name, Constraint::notNull);
+			this.constraint(nested, names, Constraint::notNull, ObjectConstraint::new);
 		}
-		validator.forEachPredicates(this.appendNestedPredicates(nested, name, validator.isFailFast()));
-		validator.forEachConditionalValidator(this.appendNestedConditionalValidator(nested, name));
-		validator.forEachCollectionValidator(appendNestedCollectionValidator(nested, name));
+		final String name = String.join(this.messageKeySeparator, names);
+		final List<PathSegment> path = pathOf(names);
+		validator.forEachPredicates(this.appendNestedPredicates(nested, name, path, validator.isFailFast()));
+		validator.forEachConditionalValidator(this.appendNestedConditionalValidator(nested, name, path));
+		validator.forEachCollectionValidator(appendNestedCollectionValidator(nested, name, path));
 		return this;
 	}
 
 	@SuppressWarnings({ "rawtypes", "unchecked" })
 	private <N> Consumer<ConstraintPredicates<N, ?>> appendNestedPredicates(Function<T, @Nullable N> nested,
-			String name, boolean failFast) {
+			String name, List<PathSegment> path, boolean failFast) {
 		return predicates -> {
 			String nestedName = name + this.messageKeySeparator + predicates.name();
 			ConstraintPredicates<T, ?> constraintPredicates = new NestedConstraintPredicates(
-					this.toNestedValue(nested, predicates), nestedName,
-					PathSegment.concat(PathSegment.of(name), predicates.path()), predicates.predicates(),
-					this.toNestedFunction(nested, predicates), failFast);
+					this.toNestedValue(nested, predicates), nestedName, PathSegment.concat(path, predicates.path()),
+					predicates.predicates(), this.toNestedFunction(nested, predicates), failFast);
 			this.predicatesList.add(constraintPredicates);
 		};
 	}
@@ -2416,14 +2560,14 @@ public class ValidatorBuilder<T> {
 	}
 
 	private <N> Consumer<Pair<ConstraintCondition<N>, Validatable<N>>> appendNestedConditionalValidator(
-			Function<T, @Nullable N> nested, String name) {
+			Function<T, @Nullable N> nested, String name, List<PathSegment> path) {
 		return conditionalValidator -> {
 			final ConstraintCondition<T> condition = new NestedConstraintCondition<>(nested,
 					conditionalValidator.first());
 			final Validatable<N> validator = conditionalValidator.second();
 			final String nestedPrefix = toNestedPrefix(name, validator);
 			final List<PathSegment> nestedPrefixPath = (validator instanceof NestedValidator<?, ?>nestedValidator)
-					? PathSegment.concat(PathSegment.of(name), nestedValidator.getPrefixPath()) : PathSegment.of(name);
+					? PathSegment.concat(path, nestedValidator.getPrefixPath()) : path;
 			final Validatable<T> v = new NestedValidator<>(nested, validator, nestedPrefix, nestedPrefixPath);
 			this.conditionalValidators.add(new Pair<>(condition, v));
 		};
@@ -2439,13 +2583,12 @@ public class ValidatorBuilder<T> {
 
 	@SuppressWarnings({ "rawtypes", "unchecked" })
 	private <N> Consumer<CollectionValidator<N, ?, ?>> appendNestedCollectionValidator(Function<T, @Nullable N> nested,
-			String name) {
+			String name, List<PathSegment> path) {
 		return collectionValidator -> {
 			String nestedName = name + this.messageKeySeparator + collectionValidator.name();
 			CollectionValidator<T, ?, ?> validator = new NestedCollectionValidator(
 					toNestedCollection(nested, collectionValidator), nestedName,
-					PathSegment.concat(PathSegment.of(name), collectionValidator.path()),
-					collectionValidator.validator(), nested);
+					PathSegment.concat(path, collectionValidator.path()), collectionValidator.validator(), nested);
 			this.collectionValidators.add(validator);
 		};
 	}

@@ -3347,14 +3347,17 @@ public class GenerateArgs {
 				 *
 				 * <p>
 				 * The name of the argument is {@link ConstraintMeta#name()} of {@code meta}, which is
-				 * the key that {@code fromMap} reads and the name of its violations. The type of
-				 * {@code meta} is checked against the type of the value produced by
-				 * {@code validator}: a validator whose validated value has another type does not
-				 * compile. The violations of {@code validator} are located under the name, as they
-				 * are with {@link #_object(String, ${valueValidator})}. A {@code null} value is
-				 * rejected with {@code object.notNull} unless {@code optional()}, {@code nullable()}
-				 * or {@code defaultValue} is applied to the argument, or to {@code validator}
-				 * itself.
+				 * the key that {@code fromMap} reads and the name of its violations. {@code meta}
+				 * must name one property: a composed path that names several properties is rejected
+				 * with {@link IllegalArgumentException}, because a schema property is a flat key of
+				 * the input map. Define the parent object with {@code _object(...)} and the property
+				 * in its validator instead. The type of {@code meta} is checked against the type of
+				 * the value produced by {@code validator}: a validator whose validated value has
+				 * another type does not compile. The violations of {@code validator} are located
+				 * under the name, as they are with {@link #_object(String, ${valueValidator})}. A
+				 * {@code null} value is rejected with {@code object.notNull} unless
+				 * {@code optional()}, {@code nullable()} or {@code defaultValue} is applied to the
+				 * argument, or to {@code validator} itself.
 				 * @param <T1> type of the value validated by {@code validator}
 				 * @param <T2> type of the value produced by {@code validator}
 				 * @param meta constraint metadata of the property
@@ -3364,7 +3367,7 @@ public class GenerateArgs {
 				 */
 				public <T1, T2 extends @Nullable Object> ${nextClass}.Added<${prevA}T1, ${prevR}T2> _property(
 						ConstraintMeta<?, ? extends T2> meta, ${valueValidator}<T1, T2> validator) {
-					return new ${nextClass}.Added<>(${prevDefs}${definition}.object(meta.name(), validator));
+					return new ${nextClass}.Added<>(${prevDefs}${definition}.object(ArgumentDefinition.propertyName(meta), validator));
 				}
 
 				/**
@@ -3372,7 +3375,9 @@ public class GenerateArgs {
 				 * validated by the given value validator that accepts {@code null}.
 				 *
 				 * <p>
-				 * This is {@link #_property(ConstraintMeta, ${valueValidator})} for a validator that is
+				 * {@code meta} must name one property, as
+				 * {@link #_property(ConstraintMeta, ${valueValidator})} states. This is
+				 * {@link #_property(ConstraintMeta, ${valueValidator})} for a validator that is
 				 * known by its type to accept {@code null}: the returned builder offers
 				 * {@code required()} and {@code rejectingNull()}, and no modifier that would accept
 				 * {@code null} again.
@@ -3385,7 +3390,7 @@ public class GenerateArgs {
 				 */
 				public <T1, T2 extends @Nullable Object> ${nextClass}.AddedNullAccepting<${prevA}T1, ${prevR}T2> _property(
 						ConstraintMeta<?, ? extends T2> meta, ${nullAccepting}<T1, T2> validator) {
-					return new ${nextClass}.AddedNullAccepting<>(${prevDefs}${definition}.object(meta.name(), validator));
+					return new ${nextClass}.AddedNullAccepting<>(${prevDefs}${definition}.object(ArgumentDefinition.propertyName(meta), validator));
 				}
 
 				""", "nextClass", c.nextClass, "prevA", c.prevA, "prevR", c.prevR, "valueValidator",

@@ -14,12 +14,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import am.ik.json.Json;
 import am.ik.json.yavi.TinyJsonWriter;
 import am.ik.yavi.core.ConstraintViolation;
+import am.ik.yavi.core.InputReader;
 import am.ik.yavi.core.Presence;
 import am.ik.yavi.core.ReversibleValueValidator;
 import am.ik.yavi.core.StringCoercion;
@@ -27,8 +29,14 @@ import am.ik.yavi.core.Validated;
 import am.ik.yavi.core.ValueDescription;
 import am.ik.yavi.core.ValueValidator;
 import am.ik.yavi.core.ViolationMessage;
+import am.ik.yavi.fn.Iso;
 import am.ik.yavi.jsonschema.JsonSchema;
+import am.ik.yavi.meta.StringConstraintMeta;
+import am.ik.yavi.meta._AddressMeta;
+import am.ik.yavi.meta._Address_CountryMeta;
+import am.ik.yavi.meta._Address_PhoneNumberMeta;
 import am.ik.yavi.meta._AllTypesBeanMeta;
+import am.ik.yavi.meta._CompanyMeta;
 import am.ik.yavi.validator.Yavi;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -162,6 +170,11 @@ class ReversibleValidatorTest {
 		return name.equals("email") ? null : name;
 	}
 
+	@SuppressWarnings("NullAway")
+	static Iso<Email, String> emailIsoWithNullFrom() {
+		return Iso.of(Email::value, value -> value.isEmpty() ? null : new Email(value));
+	}
+
 	@Test
 	void propertiesAreNamedByConstraintMeta() {
 		record MetaValues(String stringValue, Integer integerValue) {
@@ -177,6 +190,32 @@ class ReversibleValidatorTest {
 			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
 			.containsExactly(tuple("stringValue", "charSequence.notBlank"),
 					tuple("integerValue", "numeric.greaterThanOrEqual"));
+
+		// a typed path narrows a view like the string path it names
+		final ObjectInputValidator.Reversible<am.ik.yavi.meta.Address> metaAddressValidator = Yavi.reversibleSchema()
+			._object("country",
+					Yavi.reversibleSchema()
+						._property(_Address_CountryMeta.NAME, Yavi._string(c -> c.notBlank()))
+						.fromMapReversible(am.ik.yavi.meta.Address.Country::new, am.ik.yavi.meta.Address.Country::name))
+			._property(_AddressMeta.STREET, Yavi._string(c -> c.notBlank()))
+			._object("phoneNumber",
+					Yavi.reversibleSchema()
+						._property(_Address_PhoneNumberMeta.VALUE, Yavi._string(c -> c.notBlank()))
+						.fromMapReversible(am.ik.yavi.meta.Address.PhoneNumber::new,
+								am.ik.yavi.meta.Address.PhoneNumber::value))
+			.fromMapReversible(am.ik.yavi.meta.Address::new, am.ik.yavi.meta.Address::country,
+					am.ik.yavi.meta.Address::street, am.ik.yavi.meta.Address::phoneNumber);
+		final am.ik.yavi.meta.Address metaAddress = new am.ik.yavi.meta.Address(
+				new am.ik.yavi.meta.Address.Country("Japan"), "1-1",
+				new am.ik.yavi.meta.Address.PhoneNumber("0123456789"));
+		assertThat(metaAddressValidator.including(_AddressMeta.COUNTRY.andThen(_Address_CountryMeta.NAME))
+			.toMap(metaAddress)).containsExactly(entry("country", Map.of("name", "Japan")));
+		assertThat(metaAddressValidator.excluding(_AddressMeta.STREET).toMap(metaAddress)).containsExactly(
+				entry("country", Map.of("name", "Japan")), entry("phoneNumber", Map.of("value", "0123456789")));
+		assertThatThrownBy(() -> metaAddressValidator.including(_CompanyMeta.ADDRESS.andThen(_AddressMeta.STREET)))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("The property 'address.street' is not defined by the validator. "
+					+ "The properties are [country, street, phoneNumber].");
 	}
 
 	@Test
@@ -432,6 +471,23 @@ class ReversibleValidatorTest {
 			.containsExactly(entry("title", "a"), entry("others", List.of(mapOf("side", 2.0, "type", "square"))));
 		assertThat(drawingValidator.excluding("radius", "others").toMap(drawing)).containsExactly(entry("title", "a"),
 				entry("type", "circle"));
+		// a typed path narrows a view of a union like the string path it names
+		final StringConstraintMeta<Object> radiusMeta = new StringConstraintMeta<Object>() {
+
+			@Override
+			public String name() {
+				return "radius";
+			}
+
+			@Override
+			public Function<Object, @Nullable String> toValue() {
+				return value -> null;
+			}
+		};
+		assertThat(shapeValidator.including(radiusMeta).toMap(new Circle(1.5))).containsExactly(entry("type", "circle"),
+				entry("radius", 1.5));
+		assertThat(shapeValidator.excluding(radiusMeta).toMap(new Circle(1.5)))
+			.containsExactly(entry("type", "circle"));
 		// the discriminator is renamed as a property, and the properties of two
 		// alternatives are written under one key
 		final PropertyView<Shape> sized = shapeValidator.renaming("type", "kind")
@@ -866,6 +922,154 @@ class ReversibleValidatorTest {
 			.isEqualTo(new ValueDescription.Properties(
 					List.of(new ValueDescription.Property("name", Yavi._string("name").description()),
 							new ValueDescription.Property("password", Yavi._string("password").description(), true))));
+	}
+
+	@Test
+	void reversibleValidatorsCompose() {
+		// andThen chains two reversible validators and goes back through them in reverse
+		final ReversibleValueValidator<Email, Email> nonBlankEmail = Yavi._object("email", Email.class)
+			.constraintOnTarget(email -> !email.value().isBlank(), "email", ViolationMessage.of("email", "!"));
+		final ReversibleValueValidator<String, Email> trimmedEmail = emailValidator.andThen(nonBlankEmail);
+		assertThat(trimmedEmail.validated(" taro@example.com ")).isEqualTo(new Email("taro@example.com"));
+		assertThat(trimmedEmail.reverse(new Email("taro@example.com"))).isEqualTo("taro@example.com");
+		// a violation of the first validator short-circuits
+		final AtomicInteger calls = new AtomicInteger();
+		final ReversibleValueValidator<Email, String> observed = ReversibleValueValidator
+			.<Email, String>of((email, locale, context) -> {
+				calls.incrementAndGet();
+				return Validated.successWith(email == null ? "" : email.value());
+			}, Email::new);
+		final ReversibleValueValidator<String, String> chained = emailValidator.andThen(observed);
+		assertThat(chained.validate(" ").errors()).extracting(ConstraintViolation::name).containsExactly("email");
+		assertThat(calls).hasValue(0);
+		// a plain validator still selects the inherited method and returns a plain one
+		final ValueValidator<Email, String> plain = (email, locale, context) -> Validated
+			.successWith(email == null ? "" : email.value());
+		final ValueValidator<String, String> plainChained = emailValidator.andThen(plain);
+		assertThat(plainChained).isNotInstanceOf(ReversibleValueValidator.class);
+		assertThat(plainChained.validated("mail@example.com")).isEqualTo("mail@example.com");
+		// a null reverse of the second validator stays null and does not reach the first
+		final ReversibleValueValidator<Email, String> noReverse = ReversibleValueValidator.<Email, String>of(
+				(email, locale, context) -> Validated.successWith(email == null ? "" : email.value()), value -> null);
+		final ReversibleValueValidator<String, String> reversedToNull = emailValidator.andThen(noReverse);
+		assertThat(reversedToNull.reverse("taro@example.com")).isNull();
+
+		// map(Iso) maps the value and reverses through the iso
+		final Iso<String, Email> emailIso = Iso.of(Email::new, Email::value);
+		final ReversibleValueValidator<String, Email> mapped = Yavi._string("email", c -> c.trim().notBlank().email())
+			.map(emailIso);
+		assertThat(mapped.validated(" taro@example.com ")).isEqualTo(new Email("taro@example.com"));
+		assertThat(mapped.reverse(new Email("taro@example.com"))).isEqualTo("taro@example.com");
+		// a null from the iso stays null and does not reach the reverse of the validator
+		final Iso<@Nullable Email, String> emailToNullableText = Iso.of(email -> email == null ? "" : email.value(),
+				value -> value.isEmpty() ? null : new Email(value));
+		final ReversibleValueValidator<String, @Nullable Email> throwingReverse = ReversibleValueValidator
+			.<String, @Nullable Email>of(emailValidator.nullable(), value -> {
+				throw new IllegalStateException("must not be called");
+			});
+		final ReversibleValueValidator<String, String> mappedFromNull = throwingReverse.map(emailToNullableText);
+		assertThat(mappedFromNull.reverse("")).isNull();
+
+		// Iso composes and reverses, obeying the round trip
+		final Iso<String, Integer> parse = Iso.of(Integer::parseInt, String::valueOf);
+		final Iso<Integer, Integer> doubled = Iso.of(value -> value * 2, value -> value / 2);
+		final Iso<String, Integer> parsedDoubled = parse.andThen(doubled);
+		assertThat(parsedDoubled.to("21")).isEqualTo(42);
+		assertThat(parsedDoubled.from(42)).isEqualTo("21");
+		assertThat(parsedDoubled.reverse().to(42)).isEqualTo("21");
+		assertThat(parsedDoubled.reverse().from("21")).isEqualTo(42);
+
+		// compose(Iso) converts the input, reverses to the new input type, and is unknown
+		final Iso<Email, String> emailToString = Iso.of(Email::value, Email::new);
+		final ReversibleValueValidator<Email, String> composed = Yavi._string("email", c -> c.trim().notBlank().email())
+			.compose(emailToString);
+		assertThat(composed.validated(new Email(" taro@example.com "))).isEqualTo("taro@example.com");
+		assertThat(composed.reverse("taro@example.com")).isEqualTo(new Email("taro@example.com"));
+		assertThat(composed.validate(new Email(" ")).errors()).extracting(ConstraintViolation::name)
+			.containsExactly("email");
+		assertThat(composed.description()).isEqualTo(new ValueDescription.Unknown());
+		assertThatThrownBy(() -> composed.readingWith(InputReader.ofJdkTypes()))
+			.isInstanceOf(UnsupportedOperationException.class)
+			.hasMessage("The input type of this validator is unknown. Use untyped(Class) to give it.");
+		// a null reverse of the validator or of the iso stays null
+		final ReversibleValueValidator<String, String> nullReverse = ReversibleValueValidator
+			.<String, String>of(Yavi._string(c -> c.notBlank()), value -> null);
+		final ReversibleValueValidator<Email, String> composedNull = nullReverse.compose(emailToString);
+		assertThat(composedNull.reverse("a@example.com")).isNull();
+		final ReversibleValueValidator<String, String> identity = Yavi._string("email", c -> c.notBlank());
+		final ReversibleValueValidator<Email, String> composedFromNull = identity.compose(emailIsoWithNullFrom());
+		assertThat(composedFromNull.reverse("a@example.com")).isEqualTo(new Email("a@example.com"));
+		assertThat(composedFromNull.reverse("")).isNull();
+
+		// the combinators keep the reverse of a composed validator
+		final Email value = new Email("taro@example.com");
+		final ReversibleValueValidator<String, Email> composedEmail = emailValidator.andThen(nonBlankEmail);
+		assertThat(composedEmail.named("contact").reverse(value)).isEqualTo("taro@example.com");
+		assertThat(composedEmail.prefixed("p").reverse(value)).isEqualTo("taro@example.com");
+		assertThat(composedEmail.describedAs(new ValueDescription.Unknown()).reverse(value))
+			.isEqualTo("taro@example.com");
+		assertThat(composedEmail.preprocess(s -> " " + s).reverse(value)).isEqualTo("taro@example.com");
+		assertThat(composedEmail.formattingWith((key, defaultMessage, args, locale) -> defaultMessage).reverse(value))
+			.isEqualTo("taro@example.com");
+		assertThat(composedEmail.constraintOnTarget(email -> true, "x", ViolationMessage.of("x", "!")).reverse(value))
+			.isEqualTo("taro@example.com");
+		assertThat(composedEmail.optional().reverse(Optional.of(value))).isEqualTo("taro@example.com");
+		assertThat(composedEmail.optional().reverse(Optional.empty())).isNull();
+		assertThat(composedEmail.nullable().reverse(value)).isEqualTo("taro@example.com");
+		assertThat(composedEmail.nullable().reverse(null)).isNull();
+		assertThat(composedEmail.defaultValue(value).reverse(value)).isEqualTo("taro@example.com");
+		assertThat(composedEmail.recover(value).reverse(value)).isEqualTo("taro@example.com");
+		assertThat(composedEmail.recoverWith(violations -> value).reverse(value)).isEqualTo("taro@example.com");
+		assertThat(composedEmail.liftList().reverse(List.of(value))).isEqualTo(List.of("taro@example.com"));
+		assertThat(composedEmail.liftSet().reverse(Set.of(value))).isEqualTo(List.of("taro@example.com"));
+		assertThat(composedEmail.liftMap().reverse(Map.of("k", value))).isEqualTo(Map.of("k", "taro@example.com"));
+		assertThat(composedEmail.liftOptional().reverse(Optional.of(value))).isEqualTo(Optional.of("taro@example.com"));
+		assertThat(composedEmail.liftPresence().reverse(Presence.of(value))).isEqualTo(Presence.of("taro@example.com"));
+		final ReversibleValueValidator<String, Email> lazyEmail = ReversibleValueValidator
+			.<String, Email>lazy(() -> composedEmail);
+		assertThat(lazyEmail.reverse(value)).isEqualTo("taro@example.com");
+		final ReversibleValueValidator<String, Email> recursiveEmail = ReversibleValueValidator
+			.<String, Email, ReversibleValueValidator<String, Email>>recursive(self -> composedEmail);
+		assertThat(recursiveEmail.reverse(value)).isEqualTo("taro@example.com");
+	}
+
+	@Test
+	void aComposedReversibleValidatorIsWrittenBack() {
+		record Contact(Email email) {
+		}
+		final ReversibleValueValidator<Email, Email> nonBlankEmail = Yavi._object("email", Email.class)
+			.constraintOnTarget(email -> !email.value().isBlank(), "email", ViolationMessage.of("email", "!"));
+		final ReversibleValueValidator<String, Email> chained = emailValidator.andThen(nonBlankEmail);
+		final ObjectInputValidator.Reversible<Contact> contactValidator = Yavi.reversibleSchema()
+			._string(chained)
+			.fromMapReversible(Contact::new, Contact::email);
+		final Contact contact = new Contact(new Email("taro@example.com"));
+		assertThat(contactValidator.toMap(contact)).containsExactly(entry("email", "taro@example.com"));
+		assertThat(contactValidator.validate(Map.of("email", " taro@example.com ")))
+			.isEqualTo(Validated.successWith(contact));
+		assertThat(contactValidator.validate(contactValidator.toMap(contact)))
+			.isEqualTo(Validated.successWith(contact));
+
+		// a validator whose input type was changed by compose(Iso) is accepted too
+		final Iso<String, Email> emailIso = Iso.of(Email::new, Email::value);
+		final ReversibleValueValidator<String, Email> fromIso = Yavi._object("email", Email.class)
+			.constraintOnTarget(email -> !email.value().isBlank(), "email", ViolationMessage.of("email", "!"))
+			.compose(emailIso);
+		final ReversibleValueValidator<String, Email> describedFromIso = fromIso
+			.describedAs(new ValueDescription.Value("email", String.class, List.of()));
+		final ObjectInputValidator.Reversible<Contact> isoContactValidator = Yavi.reversibleSchema()
+			._string(describedFromIso)
+			.fromMapReversible(Contact::new, Contact::email);
+		assertThat(isoContactValidator.toMap(contact)).containsExactly(entry("email", "taro@example.com"));
+		assertThat(isoContactValidator.validate(isoContactValidator.toMap(contact)))
+			.isEqualTo(Validated.successWith(contact));
+
+		final ObjectInputValidator.Reversible<Contact> fromParts = ObjectInputValidator
+			.ofReversible(List.of(new ObjectInputValidator.ReversiblePart<>(
+					new ObjectInputValidator.Property<>("email", describedFromIso.untyped(String.class)),
+					describedFromIso::reverse, Contact::email)), values -> new Contact((Email) values.get(0)));
+		assertThat(fromParts.validate(Map.of("email", "taro@example.com"))).isEqualTo(Validated.successWith(contact));
+		assertThat(fromParts.toMap(contact)).containsExactly(entry("email", "taro@example.com"));
 	}
 
 }

@@ -5,10 +5,14 @@
 package am.ik.yavi.core;
 
 import java.math.BigDecimal;
+import java.nio.CharBuffer;
 import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -23,6 +27,10 @@ import am.ik.yavi.arguments.StringValidator;
 import am.ik.yavi.builder.StringValidatorBuilder;
 import am.ik.yavi.builder.ValidatorBuilder;
 import am.ik.yavi.constraint.CharSequenceConstraint;
+import am.ik.yavi.meta.AllTypesBean;
+import am.ik.yavi.meta._AddressMeta;
+import am.ik.yavi.meta._Address_CountryMeta;
+import am.ik.yavi.meta._AllTypesBeanMeta;
 import am.ik.yavi.validator.Yavi;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -205,6 +213,262 @@ class ValueValidatorTest {
 	}
 
 	@Test
+	@SuppressWarnings("NullAway")
+	void focusValidatesAPropertyAtAPath() {
+		final ValueValidator<String, String> postcode = Yavi._string("postcode",
+				c -> c.notBlank().pattern("[0-9]{3}-[0-9]{4}"));
+		final ValueValidator<AllTypesBean, String> email = postcode.focus(_AllTypesBeanMeta.STRINGVALUE);
+		final AllTypesBean valid = new AllTypesBean();
+		valid.setStringValue("123-4567");
+		assertThat(email.validated(valid)).isEqualTo("123-4567");
+		// a violation is located under the path: the flat name is joined with the
+		// separator of the violation and the path has one property segment per name
+		final AllTypesBean invalid = new AllTypesBean();
+		invalid.setStringValue("abc");
+		final ConstraintViolations violations = email.validate(invalid).errors();
+		assertThat(violations).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("stringValue.postcode");
+			assertThat(violation.messageKey()).isEqualTo("charSequence.pattern");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("stringValue"),
+					new PathSegment.Property("postcode"));
+			assertThat(violation.pointer()).isEqualTo("/stringValue/postcode");
+		});
+		assertThat(email.description()).isEqualTo(new ValueDescription.Unknown());
+		assertThatThrownBy(() -> email.readingWith(InputReader.ofJdkTypes()))
+			.isInstanceOf(UnsupportedOperationException.class);
+		assertThat(email.validate(null).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("stringValue.postcode");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("stringValue"),
+					new PathSegment.Property("postcode"));
+		});
+		// named renames the value at the path, prefixed locates the focused value
+		assertThat(email.named("other").validate(invalid).errors()).singleElement()
+			.extracting(violation -> violation.name())
+			.isEqualTo("stringValue.other");
+		assertThat(email.prefixed("item").validate(invalid).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("item.stringValue.postcode");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("item"),
+					new PathSegment.Property("stringValue"), new PathSegment.Property("postcode"));
+		});
+
+		// a composed path: a null root or intermediate is validated as null, without
+		// calling the getter of the intermediate
+		final ValueValidator<am.ik.yavi.meta.Address, String> countryName = Yavi._string(c -> c.notBlank())
+			.focus(_AddressMeta.COUNTRY.andThen(_Address_CountryMeta.NAME));
+		final am.ik.yavi.meta.Address japan = new am.ik.yavi.meta.Address(new am.ik.yavi.meta.Address.Country("Japan"),
+				"", new am.ik.yavi.meta.Address.PhoneNumber(""));
+		assertThat(countryName.validated(japan)).isEqualTo("Japan");
+		final am.ik.yavi.meta.Address blankCountry = new am.ik.yavi.meta.Address(
+				new am.ik.yavi.meta.Address.Country(" "), "", new am.ik.yavi.meta.Address.PhoneNumber(""));
+		assertThat(countryName.validate(blankCountry).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("country.name");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("country"),
+					new PathSegment.Property("name"));
+			assertThat(violation.pointer()).isEqualTo("/country/name");
+		});
+		final am.ik.yavi.meta.Address noCountry = new am.ik.yavi.meta.Address(null, "",
+				new am.ik.yavi.meta.Address.PhoneNumber(""));
+		assertCountryNameBlank(countryName, null);
+		assertCountryNameBlank(countryName, noCountry);
+	}
+
+	private static void assertCountryNameBlank(ValueValidator<am.ik.yavi.meta.Address, String> validator,
+			am.ik.yavi.meta.@Nullable Address input) {
+		assertThat(validator.validate(input).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("country.name");
+			assertThat(violation.message()).isEqualTo("\"country.name\" must not be blank");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("country"),
+					new PathSegment.Property("name"));
+		});
+	}
+
+	@Test
+	@SuppressWarnings("NullAway")
+	void atFocusesAKeyOfAMap() {
+		final StringValidator<String> email = Yavi._string("email", c -> c.notBlank().email());
+		final ValueValidator<Map<String, ? extends @Nullable String>, Presence<String>> admin = email.at("admin");
+		// an absent key and a null map are absent, not failures
+		assertThat(admin.validated(Map.of())).isEqualTo(Presence.absent());
+		assertThat(admin.validated(null)).isEqualTo(Presence.absent());
+		// a present key is validated, and a violation is located under the key
+		assertThat(admin.validated(Map.of("admin", "taro@example.com"))).isEqualTo(Presence.of("taro@example.com"));
+		assertThat(admin.validate(Map.of("admin", "not-an-email")).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("admin.email");
+			assertThat(violation.messageKey()).isEqualTo("charSequence.email");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("admin"),
+					new PathSegment.Property("email"));
+			assertThat(violation.pointer()).isEqualTo("/admin/email");
+		});
+		assertThatThrownBy(() -> email.at(null)).isInstanceOf(NullPointerException.class);
+		// a present null is validated as null, and accepted as a present null by a
+		// validator that accepts null
+		final Map<String, @Nullable String> presentNull = new LinkedHashMap<>();
+		presentNull.put("admin", null);
+		assertThat(admin.validate(presentNull).errors()).singleElement()
+			.extracting(ConstraintViolation::messageKey)
+			.isEqualTo("charSequence.notBlank");
+		final var nullableAdmin = email.nullable().at("admin");
+		assertThat(nullableAdmin.validated(presentNull)).isEqualTo(Presence.presentNull());
+		// description, named and prefixed
+		assertThat(admin.description()).isEqualTo(new ValueDescription.Optional(new ValueDescription.Properties(
+				List.of(new ValueDescription.Property("admin", email.description())), null), null));
+		assertThat(admin.description().acceptsNull()).isTrue();
+		assertThat(admin.named("user").validate(Map.of("admin", "not-an-email")).errors()).singleElement()
+			.satisfies(violation -> {
+				assertThat(violation.name()).isEqualTo("user.admin.email");
+				assertThat(violation.path()).containsExactly(new PathSegment.Property("user"),
+						new PathSegment.Property("admin"), new PathSegment.Property("email"));
+			});
+		assertThat(admin.prefixed("user").validate(Map.of("admin", "not-an-email")).errors()).singleElement()
+			.extracting(ConstraintViolation::name)
+			.isEqualTo("user.admin.email");
+		// formattingWith and preprocess keep working
+		assertThat(admin.formattingWith((key, message, args, locale) -> "invalid")
+			.validate(Map.of("admin", "not-an-email"))
+			.errors()).singleElement().extracting(ConstraintViolation::message).isEqualTo("invalid");
+		final ValueValidator<Map<String, ? extends @Nullable String>, Presence<String>> filled = admin
+			.preprocess(values -> Map.of("admin", "taro@example.com"));
+		assertThat(filled.validated(Map.of())).isEqualTo(Presence.of("taro@example.com"));
+		assertThat(filled.description()).isEqualTo(admin.description());
+		// untyped object node: an absent property is told from a present null
+		final ValueValidator<Object, Presence<String>> untyped = admin.untyped();
+		assertThat(untyped.validated(null)).isEqualTo(Presence.absent());
+		assertThat(untyped.validated(Map.of("other", "x"))).isEqualTo(Presence.absent());
+		assertThat(untyped.validated(Map.of("admin", "taro@example.com"))).isEqualTo(Presence.of("taro@example.com"));
+		assertThat(untyped.validate(Map.of("admin", "not-an-email")).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("admin.email");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("admin"),
+					new PathSegment.Property("email"));
+		});
+		assertThat(untyped.validate("x").errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEmpty();
+			assertThat(violation.messageKey()).isEqualTo("object.type");
+			assertThat(violation.args()).containsExactly("", "object", "x");
+		});
+		final Map<String, @Nullable Object> nullNode = new LinkedHashMap<>();
+		nullNode.put("admin", null);
+		assertThat(untyped.validate(nullNode).errors()).singleElement()
+			.extracting(ConstraintViolation::messageKey)
+			.isEqualTo("charSequence.notBlank");
+		assertThat(email.nullable().at("admin").untyped().validated(nullNode)).isEqualTo(Presence.presentNull());
+		assertThat(untyped.description()).isEqualTo(admin.description());
+		assertThat(untyped.prefixed("user").validate(Map.of("admin", "not-an-email")).errors()).singleElement()
+			.satisfies(violation -> {
+				assertThat(violation.name()).isEqualTo("user.admin.email");
+				assertThat(violation.path()).containsExactly(new PathSegment.Property("user"),
+						new PathSegment.Property("admin"), new PathSegment.Property("email"));
+			});
+		assertThat(untyped.named("user").validate(Map.of("admin", "not-an-email")).errors()).singleElement()
+			.extracting(ConstraintViolation::name)
+			.isEqualTo("user.admin.email");
+		// the Presence is an argument value of a schema
+		final var userValidator = Yavi.schema()._object("user", admin).fromMap(presence -> presence);
+		assertThat(userValidator.validated(Map.of("user", Map.of("admin", "taro@example.com"))))
+			.isEqualTo(Presence.of("taro@example.com"));
+		assertThat(userValidator.validated(Map.of("user", Map.of()))).isEqualTo(Presence.absent());
+		assertThat(userValidator.validate(Map.of("user", Map.of("admin", "not-an-email"))).errors()).singleElement()
+			.satisfies(violation -> {
+				assertThat(violation.name()).isEqualTo("user.admin.email");
+				assertThat(violation.path()).containsExactly(new PathSegment.Property("user"),
+						new PathSegment.Property("admin"), new PathSegment.Property("email"));
+			});
+	}
+
+	@Test
+	void indexFocusesAnElementOfAList() {
+		final StringValidator<String> email = Yavi._string("email", c -> c.notBlank().email());
+		final ValueValidator<List<? extends @Nullable String>, Presence<String>> third = email.index(2);
+		// an out-of-bounds index and a null list are absent, not failures
+		assertThat(third.validated(List.of("a@example.com", "b@example.com"))).isEqualTo(Presence.absent());
+		assertThat(third.validated(List.of())).isEqualTo(Presence.absent());
+		assertThat(third.validated(null)).isEqualTo(Presence.absent());
+		// a present element is validated, and a violation is located under the index
+		assertThat(third.validated(List.of("a@example.com", "b@example.com", "c@example.com")))
+			.isEqualTo(Presence.of("c@example.com"));
+		assertThat(third.validate(List.of("a@example.com", "b@example.com", "not-an-email")).errors()).singleElement()
+			.satisfies(violation -> {
+				assertThat(violation.name()).isEqualTo("[2].email");
+				assertThat(violation.messageKey()).isEqualTo("charSequence.email");
+				assertThat(violation.path()).containsExactly(new PathSegment.Index(2),
+						new PathSegment.Property("email"));
+				assertThat(violation.pointer()).isEqualTo("/2/email");
+			});
+		assertThatThrownBy(() -> email.index(-1)).isInstanceOf(IllegalArgumentException.class);
+		// a present null is validated as null, and accepted as a present null by a
+		// validator that accepts null
+		final List<@Nullable String> presentNull = new ArrayList<>();
+		presentNull.add("a@example.com");
+		presentNull.add("b@example.com");
+		presentNull.add(null);
+		assertThat(third.validate(presentNull).errors()).singleElement()
+			.extracting(ConstraintViolation::messageKey)
+			.isEqualTo("charSequence.notBlank");
+		final var nullableThird = email.nullable().index(2);
+		assertThat(nullableThird.validated(presentNull)).isEqualTo(Presence.presentNull());
+		// description, named and prefixed
+		assertThat(third.description()).isEqualTo(new ValueDescription.Elements(new ValueDescription.Unknown()));
+		assertThat(third.description().acceptsNull()).isTrue();
+		assertThat(third.named("emails").validate(List.of("a@example.com", "b@example.com", "not-an-email")).errors())
+			.singleElement()
+			.satisfies(violation -> {
+				assertThat(violation.name()).isEqualTo("emails[2].email");
+				assertThat(violation.path()).containsExactly(new PathSegment.Property("emails"),
+						new PathSegment.Index(2), new PathSegment.Property("email"));
+			});
+		assertThat(
+				third.prefixed("emails").validate(List.of("a@example.com", "b@example.com", "not-an-email")).errors())
+			.singleElement()
+			.extracting(ConstraintViolation::name)
+			.isEqualTo("emails[2].email");
+		// formattingWith and preprocess keep working
+		assertThat(third.formattingWith((key, message, args, locale) -> "invalid")
+			.validate(List.of("a@example.com", "b@example.com", "not-an-email"))
+			.errors()).singleElement().extracting(ConstraintViolation::message).isEqualTo("invalid");
+		final ValueValidator<List<? extends @Nullable String>, Presence<String>> filled = third
+			.preprocess(values -> List.of("a@example.com", "b@example.com", "c@example.com"));
+		assertThat(filled.validated(List.of())).isEqualTo(Presence.of("c@example.com"));
+		assertThat(filled.description()).isEqualTo(third.description());
+		// untyped array node
+		final ValueValidator<Object, Presence<String>> untyped = third.untyped();
+		assertThat(untyped.validated(null)).isEqualTo(Presence.absent());
+		assertThat(untyped.validated(List.of("a@example.com", "b@example.com"))).isEqualTo(Presence.absent());
+		assertThat(untyped.validated(List.of("a@example.com", "b@example.com", "c@example.com")))
+			.isEqualTo(Presence.of("c@example.com"));
+		assertThat(untyped.validate(List.of("a@example.com", "b@example.com", "not-an-email")).errors()).singleElement()
+			.satisfies(violation -> {
+				assertThat(violation.name()).isEqualTo("[2].email");
+				assertThat(violation.path()).containsExactly(new PathSegment.Index(2),
+						new PathSegment.Property("email"));
+			});
+		assertThat(untyped.validate(Map.of("a", "b")).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEmpty();
+			assertThat(violation.messageKey()).isEqualTo("object.type");
+			assertThat(violation.args()).containsExactly("", "array", Map.of("a", "b"));
+		});
+		final List<@Nullable Object> nullNode = new ArrayList<>();
+		nullNode.add("a@example.com");
+		nullNode.add("b@example.com");
+		nullNode.add(null);
+		assertThat(untyped.validate(nullNode).errors()).singleElement()
+			.extracting(ConstraintViolation::messageKey)
+			.isEqualTo("charSequence.notBlank");
+		assertThat(email.nullable().index(2).untyped().validated(nullNode)).isEqualTo(Presence.presentNull());
+		assertThat(untyped.description()).isEqualTo(third.description());
+		assertThat(
+				untyped.prefixed("emails").validate(List.of("a@example.com", "b@example.com", "not-an-email")).errors())
+			.singleElement()
+			.satisfies(violation -> {
+				assertThat(violation.name()).isEqualTo("emails[2].email");
+				assertThat(violation.path()).containsExactly(new PathSegment.Property("emails"),
+						new PathSegment.Index(2), new PathSegment.Property("email"));
+			});
+		assertThat(untyped.named("emails").validate(List.of("a@example.com", "b@example.com", "not-an-email")).errors())
+			.singleElement()
+			.extracting(ConstraintViolation::name)
+			.isEqualTo("emails[2].email");
+	}
+
+	@Test
 	void anyOfProducesTheValueOfTheFirstValidAlternative() {
 		final ValueValidator<String, Number> number = ValueValidator.anyOf(
 				StringValidatorBuilder.of("", c -> c.isInteger()).build(Integer::valueOf),
@@ -267,6 +531,129 @@ class ValueValidatorTest {
 									.containsExactly("amount", "amount")));
 
 		assertThatThrownBy(ValueValidator::anyOf).isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	@SuppressWarnings("NullAway")
+	void switchOnValidatesAValueByItsRuntimeType() {
+		final Validator<Card> cardValidator = ValidatorBuilder.<Card>of()
+			._string(Card::number, "number", c -> c.notBlank().pattern("[0-9]{4}"))
+			.build();
+		final ValueValidator<Transfer, Transfer> transferValidator = ValidatorBuilder.<Transfer>of()
+			._string(Transfer::accountNumber, "accountNumber", c -> c.notBlank())
+			.build()
+			.applicative();
+		final ValueValidator<Payment, Payment> payment = ValueValidator.<Payment>switchOn()
+			.caseOf(Card.class, cardValidator)
+			.caseOf(Transfer.class, transferValidator);
+		final Card card = new Card("4111");
+		assertThat(payment.validated(card)).isSameAs(card);
+		assertThat(payment.validated(new Transfer("123"))).isEqualTo(new Transfer("123"));
+		// the violations of the selected case are kept
+		assertThat(payment.validate(new Card("41")).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("number");
+			assertThat(violation.messageKey()).isEqualTo("charSequence.pattern");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("number"));
+		});
+		// a null input is rejected under the property name, with the given locale
+		assertThat(payment.validate(null, Locale.JAPAN).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEmpty();
+			assertThat(violation.messageKey()).isEqualTo("object.notNull");
+			assertThat(violation.violatedValue()).isNull();
+			assertThat(violation.locale()).isEqualTo(Locale.JAPAN);
+		});
+		assertThat(payment.named("payment").validate(null).errors()).singleElement()
+			.extracting(ConstraintViolation::name)
+			.isEqualTo("payment");
+		// named and prefixed locate the violations of the selected case
+		assertThat(payment.named("payment").validate(new Card("41")).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("payment.number");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("payment"),
+					new PathSegment.Property("number"));
+		});
+		// andThen works on the value of the selected case
+		final ValueValidator<Payment, String> typeName = (p, locale, context) -> Validated
+			.successWith(p instanceof Card ? "card" : "transfer");
+		assertThat(payment.andThen(typeName).validated(new Transfer("123"))).isEqualTo("transfer");
+		assertThat(payment.andThen(typeName).validate(new Card("41")).errors()).singleElement()
+			.extracting(ConstraintViolation::messageKey)
+			.isEqualTo("charSequence.pattern");
+		// the other combinators accept null or reject untested input as usual
+		assertThat(payment.optional().validated(null)).isEmpty();
+		assertThatThrownBy(() -> ValueValidator.<Payment>switchOn().caseOf(null, cardValidator))
+			.isInstanceOf(NullPointerException.class);
+		assertThatThrownBy(() -> ValueValidator.<Payment>switchOn().caseOf(Card.class, (Validator<Card>) null))
+			.isInstanceOf(NullPointerException.class);
+	}
+
+	@Test
+	void switchOnReportsOneOfWhenNoCaseMatches() {
+		final ValueValidator<CharSequence, CharSequence> text = ValueValidator.<CharSequence>switchOn()
+			.caseOf(String.class, Yavi._string("text", c -> c.notBlank()))
+			.caseOf(StringBuilder.class, ValidatorBuilder.<StringBuilder>of().build());
+		final CharBuffer none = CharBuffer.wrap("x");
+		assertThat(text.validate(none).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEmpty();
+			assertThat(violation.messageKey()).isEqualTo("object.oneOf");
+			assertThat(violation.violatedValue()).isSameAs(none);
+			assertThat(violation.args()).containsExactly("", List.of("String", "StringBuilder"), none);
+			assertThat(violation.params()).containsExactly(Map.entry("values", List.of("String", "StringBuilder")));
+			assertThat(violation.message())
+				.isEqualTo("The value must be one of the following values: [String, StringBuilder]");
+		});
+		assertThat(text.named("text").validate(none).errors()).singleElement()
+			.extracting(ConstraintViolation::name)
+			.isEqualTo("text");
+	}
+
+	@Test
+	void switchOnUsesTheFirstMatchingCase() {
+		final ValueValidator<Animal, Animal> first = ValidatorBuilder.<Animal>of()
+			.constraintOnTarget(a -> false, "animal", ViolationMessage.of("animal.invalid", "not an animal"))
+			.build()
+			.applicative();
+		final ValueValidator<Dog, Dog> second = ValidatorBuilder.<Dog>of().build().applicative();
+		final ValueValidator<Animal, Animal> animal = ValueValidator.<Animal>switchOn()
+			.caseOf(Animal.class, first)
+			.caseOf(Dog.class, second);
+		assertThat(animal.validate(new Dog()).errors()).singleElement()
+			.extracting(ConstraintViolation::messageKey)
+			.isEqualTo("animal.invalid");
+	}
+
+	@Test
+	void switchOnDescribesItsTypedInputAndRejectsUntypedInput() {
+		final ValueDescription card = new ValueDescription.Value("number", Card.class, List.of());
+		final ValueDescription transfer = new ValueDescription.Value("accountNumber", Transfer.class, List.of());
+		final ValueValidator<Payment, Payment> payment = ValueValidator.<Payment>switchOn()
+			.caseOf(Card.class, ValidatorBuilder.<Card>of().build().applicative().describedAs(card))
+			.caseOf(Transfer.class, ValidatorBuilder.<Transfer>of().build().applicative().describedAs(transfer));
+		assertThat(payment.description())
+			.isEqualTo(new ValueDescription.NotNull(new ValueDescription.AnyOf(List.of(card, transfer))));
+		assertThat(payment.description().acceptsNull()).isFalse();
+		assertThatThrownBy(() -> payment.readingWith(InputReader.ofJdkTypes()))
+			.isInstanceOf(UnsupportedOperationException.class);
+		assertThatThrownBy(payment::untyped).isInstanceOf(UnsupportedOperationException.class);
+	}
+
+	sealed interface Payment {
+
+	}
+
+	record Card(String number) implements Payment {
+
+	}
+
+	record Transfer(String accountNumber) implements Payment {
+
+	}
+
+	static class Animal {
+
+	}
+
+	static class Dog extends Animal {
+
 	}
 
 }

@@ -17,6 +17,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
+import am.ik.yavi.fn.Iso;
 import am.ik.yavi.message.MessageFormatter;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -47,8 +48,9 @@ import org.jspecify.annotations.Nullable;
  * <ul>
  * <li>the validators of single values that the builders build without a mapper, such as
  * {@code Yavi._string("name")}: the input of a value is the value itself;</li>
- * <li>the result of {@link ValueValidator#map(Function, Function)} and of
- * {@link #of(ValueValidator, Function)}, which state the reverse;</li>
+ * <li>the result of {@link ValueValidator#map(Function, Function)}, {@link #map(Iso)},
+ * {@link #compose(Iso)} and {@link #andThen(ReversibleValueValidator)}, which state the
+ * reverse, and of {@link #of(ValueValidator, Function)};</li>
  * <li>what {@link #named(String)}, {@link #describedAs(ValueDescription)},
  * {@link #preprocess(Function)}, {@link #prefixed(String)},
  * {@link #formattingWith(MessageFormatter)} and {@link #constraintOnTarget} make of a
@@ -64,8 +66,12 @@ import org.jspecify.annotations.Nullable;
  * validator of this type.</li>
  * </ul>
  * A validator that changes its value without saying how to go back, such as
- * {@link ValueValidator#map(Function)}, {@link ValueValidator#andThen(ValueValidator)} or
- * a lambda, is a plain {@link ValueValidator}.
+ * {@link ValueValidator#map(Function)}, {@link ValueValidator#andThen(ValueValidator)}
+ * with a plain validator, or a lambda, is a plain {@link ValueValidator}.
+ *
+ * <p>
+ * There is no reversible {@link ValueValidator#anyOf(ValueValidator[])}: a value does not
+ * tell which alternative produced it, so the reverse is not defined.
  *
  * @param <T> the type of the object to be validated
  * @param <X> the type of the validated and transformed result
@@ -195,6 +201,100 @@ public interface ReversibleValueValidator<T, X extends @Nullable Object> extends
 	 * {@code null}
 	 */
 	@Nullable T reverse(X value);
+
+	/**
+	 * Returns a validator that maps the value produced on success using the given iso, as
+	 * {@link #map(Function, Function)} does with the two directions of the iso:
+	 * {@link Iso#to(Object)} transforms the value and {@link Iso#from(Object)} goes back
+	 * from the mapped value to the value of this validator. A {@code null} that the iso
+	 * or the reverse of this validator returns stays {@code null}.
+	 * @param iso the conversion of the validated value to the new value
+	 * @param <X2> the type after transformation
+	 * @return a validator that applies the iso after validation and knows its reverse
+	 * @since 0.19.0
+	 * @see #map(Function, Function)
+	 */
+	default <X2 extends @Nullable Object> ReversibleValueValidator<T, X2> map(Iso<X, X2> iso) {
+		final Function<? super X2, ? extends @Nullable T> reverse = value -> {
+			final @Nullable X intermediate = iso.from(value);
+			return intermediate == null ? null : this.reverse(intermediate);
+		};
+		return this.map(iso::to, reverse);
+	}
+
+	/**
+	 * Returns a validator that converts an input of type {@code A} to the input type of
+	 * this validator with the given iso before it is validated, and that goes back from
+	 * the value to an input of type {@code A} with the other direction of the iso. A
+	 * {@code null} that the reverse of this validator returns stays {@code null} and is
+	 * not given to the iso.
+	 *
+	 * <p>
+	 * This mirrors {@link ValueValidator#compose(Function)}: the
+	 * {@linkplain #description() description} is {@link ValueDescription.Unknown} because
+	 * the input type changes, and {@link #readingWith(InputReader)} throws
+	 * {@link UnsupportedOperationException}. The other combinators, such as
+	 * {@link #named(String)}, {@link #prefixed(String)},
+	 * {@link #describedAs(ValueDescription)}, {@link #preprocess(Function)},
+	 * {@link #formattingWith(MessageFormatter)}, {@link #constraintOnTarget},
+	 * {@link #andThen(ReversibleValueValidator)} and the {@code lift*} methods, keep the
+	 * reverse.
+	 * @param iso the conversion of the new input type to the input type of this validator
+	 * @param <A> the type of the new input
+	 * @return a validator with the adapted input type that knows its reverse
+	 * @since 0.19.0
+	 */
+	default <A extends @Nullable Object> ReversibleValueValidator<A, X> compose(Iso<A, T> iso) {
+		final Function<? super X, ? extends @Nullable A> reverse = value -> {
+			final @Nullable T input = this.reverse(value);
+			return input == null ? null : iso.from(input);
+		};
+		return of(ValueValidator.super.compose(isoTo(iso)), reverse);
+	}
+
+	// compose passes a null input to its function, which the iso receives as it is
+	@SuppressWarnings("NullAway")
+	private static <A extends @Nullable Object, T> Function<@Nullable A, ? extends @Nullable T> isoTo(Iso<A, T> iso) {
+		return iso::to;
+	}
+
+	/**
+	 * Returns a validator that applies this validator and, if it succeeds, passes the
+	 * produced value to the given validator, as
+	 * {@link ValueValidator#andThen(ValueValidator)} states, and that knows how to go
+	 * back: the reverse goes back through the given validator first and then through this
+	 * validator. When the reverse of the given validator returns {@code null}, the
+	 * composed reverse returns {@code null} without calling the reverse of this
+	 * validator.
+	 *
+	 * <p>
+	 * This is a true overload of the inherited method: a call with a
+	 * {@link ReversibleValueValidator} returns a reversible validator, while a call with
+	 * a plain {@link ValueValidator}, which does not know how to go back, returns a plain
+	 * one.
+	 * @param validator the validator to apply to the validated value
+	 * @param <X2> the type produced by the next validator
+	 * @return a chained validator that knows its reverse
+	 * @since 0.19.0
+	 */
+	default <X2 extends @Nullable Object> ReversibleValueValidator<T, X2> andThen(
+			ReversibleValueValidator<? super @NonNull X, ? extends X2> validator) {
+		final Function<? super X2, ? extends @Nullable T> reverse = value -> {
+			final @Nullable X intermediate = ReversibleValueValidator.<X, X2>reverseOf(validator, value);
+			return intermediate == null ? null : this.reverse(intermediate);
+		};
+		return of(ValueValidator.super.andThen(validator), reverse);
+	}
+
+	/**
+	 * Returns the reverse of the given validator for the given value, which has the type
+	 * that validator produces.
+	 */
+	@SuppressWarnings({ "unchecked", "NullAway" })
+	private static <X extends @Nullable Object, X2 extends @Nullable Object> @Nullable X reverseOf(
+			ReversibleValueValidator<? super @NonNull X, ? extends X2> validator, X2 value) {
+		return ((ReversibleValueValidator<X, X2>) validator).reverse(value);
+	}
 
 	private Function<? super X, ? extends @Nullable T> reversing() {
 		final Function<? super X, ? extends @Nullable T> reverse = value -> this.reverse(value);
