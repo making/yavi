@@ -53,14 +53,20 @@ ValueValidator<String, String> emailValue = emailValidator.map(Email::value);
 
 ## プロパティへのフォーカス
 
-`Email.VALIDATOR` や郵便番号の規則のような値のバリデータは、別のオブジェクトのプロパティに再利用できます。ラムダから手で呼び出すとプロパティの名前とパスが失われるため、違反は `address.postcode` に配置されず、メッセージもプロパティではなく値のバリデータの名前になります。`focus(meta)` はプロパティを読み取り、違反をそのパスの下に一度に配置します。スキーマの `_property(meta, validator)` の `ValueValidator` 版であり、規則を値バリデータとして一度だけ書き、プロパティにその名前とパスで適用します。プロパティは、アノテーションプロセッサが生成した `ConstraintMeta` または合成したプロパティパス（[合成したプロパティパス](using-yavi.md#composed-property-paths) を参照）で選びます。
+`Email.VALIDATOR` や郵便番号の規則のような値のバリデータは、複数のオブジェクトのプロパティで再利用できます。ラムダから手で呼び出すとプロパティの名前とパスが失われるため、違反はプロパティに配置されず、メッセージもプロパティではなく値のバリデータの名前になります。`focus(meta)` はプロパティを読み取り、違反をそのパスの下に一度に配置します。スキーマの `_property(meta, validator)` の `ValueValidator` 版であり、規則を値バリデータとして一度だけ書き、各プロパティにその名前とパスで適用します。プロパティは、アノテーションプロセッサが生成した `ConstraintMeta` または合成したプロパティパス（[合成したプロパティパス](using-yavi.md#composed-property-paths) を参照）で選びます。
 
 ```java
 StringValidator<String> postcode = Yavi._string(c -> c.notBlank().pattern("[0-9]{3}-[0-9]{4}"));
-ValueValidator<Address, String> validator = postcode.focus(_AddressMeta.POSTCODE);
+
+ValueValidator<Order, String> shippingPostcode = postcode.focus(_OrderMeta.SHIPPING_POSTCODE);
+ValueValidator<Address, String> addressPostcode = postcode.focus(_AddressMeta.POSTCODE);
+
+shippingPostcode.validate(order).errors().get(0).name(); // shippingPostcode
+addressPostcode.validate(address).errors().get(0).name(); // postcode
 ```
 
-* パスの値がバリデータで検証されます。違反はパスの下に配置されます（`address.postcode`、パスは `[Property("address"), Property("postcode")]`）。
+* 1 つの値バリデータを複数のプロパティや型にフォーカスできます。規則は一度だけ定義し、各プロパティにはそのプロパティを所有する型のバリデータができます。違反はプロパティの下に配置されます（`shippingPostcode`、パスは `[Property("shippingPostcode")]`）。
+* 合成したパスを渡した場合は、違反はパス全体の下に配置されます（`address.postcode`、パスは `[Property("address"), Property("postcode")]`）。
 * ルートまたは途中の値が `null` の場合は `null` として検証されます。`null` を受け入れるかどうかはバリデータが決めます。
 * `compose` と同様に、`focus` は入力の型を変えるため、`description()` は `ValueDescription.Unknown` になり、`readingWith(...)` は `UnsupportedOperationException` を投げます。
 

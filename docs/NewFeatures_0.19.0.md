@@ -83,16 +83,24 @@ Validator<Address> validator = ValidatorBuilder.<Address>of()
 ```
 
 `nest(composedPath, validator)` and `nestIfPresent(composedPath, validator)` prefix the
-nested violations with the composed path. `ValueValidator.focus(meta)` is for reusing a
-validator of a value on a property of another object: the rule is written once, for
-example as the validator of a domain primitive or a postcode, and applying it with
-`focus` gives a validator of the owning type that returns the validated property value or
+nested violations with the composed path. `ValueValidator.focus(meta)` is for reusing one
+validator of a value on properties of other objects: the rule is written once, and each
+property gets a validator of its owning type that returns the validated property value or
 reports the violation at the property, and under the composed path when a path is given:
 
 ```java
 StringValidator<String> postcode = Yavi._string(c -> c.notBlank().pattern("[0-9]{3}-[0-9]{4}"));
-ValueValidator<Address, String> validator = postcode.focus(_AddressMeta.POSTCODE);
+
+ValueValidator<Order, String> shippingPostcode = postcode.focus(_OrderMeta.SHIPPING_POSTCODE);
+ValueValidator<Order, String> billingPostcode = postcode.focus(_OrderMeta.BILLING_POSTCODE);
+ValueValidator<Address, String> addressPostcode = postcode.focus(_AddressMeta.POSTCODE);
+
+shippingPostcode.validate(order).errors().get(0).path(); // [Property("shippingPostcode")]
+billingPostcode.validate(order).errors().get(0).path();  // [Property("billingPostcode")]
 ```
+
+The postcode rule is defined once and reaches both properties of `Order` and the property
+of `Address`; a change to `postcode` changes all of them.
 
 `including` and `excluding` of `PropertyView`, `ObjectInputValidator.Reversible` and
 `DiscriminatedUnionValidator.Reversible` take constraint metas or composed paths, and

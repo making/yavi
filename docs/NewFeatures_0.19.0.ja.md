@@ -83,16 +83,24 @@ Validator<Address> validator = ValidatorBuilder.<Address>of()
 ```
 
 `nest(composedPath, validator)` と `nestIfPresent(composedPath, validator)` は、ネストした
-違反の前に合成したパスを付けます。`ValueValidator.focus(meta)` は、値のバリデータを別の
-オブジェクトのプロパティに再利用するためのものです。規則はドメインプリミティブのバリデータや
-郵便番号のバリデータなどとして一度だけ書き、`focus` で適用すると、所有する型のバリデータが
-得られます。成功すれば検証済みのプロパティの値を返し、失敗すれば違反をそのプロパティの下に、
-合成したパスを渡した場合はそのパスの下に報告します。
+違反の前に合成したパスを付けます。`ValueValidator.focus(meta)` は、1 つの値のバリデータを
+複数のオブジェクトのプロパティに再利用するためのものです。規則は一度だけ書き、各プロパティには
+そのプロパティを所有する型のバリデータができます。成功すれば検証済みのプロパティの値を返し、
+失敗すれば違反をそのプロパティの下に、合成したパスを渡した場合はそのパスの下に報告します。
 
 ```java
 StringValidator<String> postcode = Yavi._string(c -> c.notBlank().pattern("[0-9]{3}-[0-9]{4}"));
-ValueValidator<Address, String> validator = postcode.focus(_AddressMeta.POSTCODE);
+
+ValueValidator<Order, String> shippingPostcode = postcode.focus(_OrderMeta.SHIPPING_POSTCODE);
+ValueValidator<Order, String> billingPostcode = postcode.focus(_OrderMeta.BILLING_POSTCODE);
+ValueValidator<Address, String> addressPostcode = postcode.focus(_AddressMeta.POSTCODE);
+
+shippingPostcode.validate(order).errors().get(0).path(); // [Property("shippingPostcode")]
+billingPostcode.validate(order).errors().get(0).path();  // [Property("billingPostcode")]
 ```
+
+郵便番号の規則は一度だけ定義し、`Order` の 2 つのプロパティと `Address` のプロパティに
+届きます。`postcode` を変更すればすべてに反映されます。
 
 `PropertyView`、`ObjectInputValidator.Reversible`、`DiscriminatedUnionValidator.Reversible`
 の `including` と `excluding` は、制約メタまたは合成したパスを受け取り、それが指すプロパティを
