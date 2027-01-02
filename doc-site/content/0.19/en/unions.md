@@ -59,7 +59,7 @@ reversible.toMap(new Circle(1.5)); // {type=circle, radius=1.5}
 
 ## Type switches
 
-A discriminator key selects an alternative in untyped input. When the value is already typed and its runtime type selects the validator, such as an implementation of a sealed interface, use `ValueValidator.switchOn()`:
+A sealed interface models a value that is one of several variants, but its implementations carry no discriminator key when they already exist as objects. `DiscriminatedUnionValidator` cannot validate them because it reads a key of a map, and `anyOf` tries every alternative, so a value can be accepted by an alternative that was not meant for its type. When the value is already typed and its runtime type selects the validator, use `ValueValidator.switchOn()`:
 
 ```java
 ValueValidator<Payment, Payment> validator = ValueValidator.<Payment>switchOn()

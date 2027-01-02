@@ -13,6 +13,11 @@ YAVI 0.19.0 では、`ConstraintMeta` に対する合成可能で型付きの読
 
 ## 合成可能なプロパティパス
 
+合成したパスがなければ、深いプロパティに対する規則は getter の隣にプロパティ名を文字列で
+繰り返し書き、その規則の違反のパスはプロパティの構造ではなく 1 段落ちの
+（`Property("address.city")`）になります。`ConstraintMeta` の定数を合成すると、getter、
+名前、パスを一度だけ定義できます。
+
 `ConstraintMeta` に `names()` が加わりました。ルートのオブジェクトからプロパティまでの
 プロパティ名の一覧です。`ObjectConstraintMeta` は `andThen` でもう 1 つのメタと合成でき、
 `PropertyPath` を返します。対応する `XxxConstraintMeta` を受け取る場所ならどこでも使える
@@ -61,6 +66,11 @@ ValueValidator<User, String> validator = postcode.focus(_UserMeta.EMAIL);
 
 ## 合成可能な可逆バリデータ
 
+可逆スキーマは、書き戻すすべてのバリデータの逆変換を必要とします。2 つの可逆バリデータを
+繋ぐと逆変換が失われていました。また、変換の逆関数を `map` のたびに繰り返し書く必要が
+ありました。`Iso` は変換を一度だけ記述し、`andThen` は逆方向の手順を前方向の手順とともに
+合成します。
+
 `ReversibleValueValidator` は逆変換を保ったまま合成できます。`andThen` はもう 1 つの
 `ReversibleValueValidator` を取り、2 つ目のバリデータ、次に 1 つ目のバリデータの順に逆へ
 たどります。通常の `ValueValidator` を渡した場合は、これまでどおり継承された `andThen` が
@@ -101,6 +111,11 @@ contactValidator.toMap(new Contact(new Email("taro@example.com"))); // {email=ta
 
 ## 型による検証の振り分け
 
+sealed インタフェースのバリアントは、オブジェクトとして既に存在する場合は判別子のキーを
+持ちません。`DiscriminatedUnionValidator` は Map のキーを読み、`anyOf` はすべての代替案を
+試します。型スイッチは実行時の型で振り分けるため、実際のバリアントのケースだけが値を
+検証します。
+
 実行時の型が複数のサブタイプのいずれかであるような型付きの値、たとえば Java の
 `sealed interface` の実装は、型スイッチで検証します。`ValueValidator.switchOn()` は不変な
 `TypeSwitchValidator` を返します。入力がインスタンスである最初のケースを適用し、検証済みの
@@ -139,6 +154,10 @@ Validator<Payment> validator = ValidatorBuilder.<Payment>of()
   `lift*` メソッド、...）はスイッチにも使えます。
 
 ## Map とリストへの部分フォーカス
+
+`liftMap` と `liftList` はコンテナのすべてのエントリに 1 つの規則を適用します。規則が 1 つの
+キーや 1 つのインデックスに関わる場合、`at(key)` と `index(i)` は存在する場合にだけその
+エントリを検証し、違反をキーまたはインデックスの下に配置します。
 
 `at(key)` は Map の 1 つの値に、`index(index)` はリストの 1 つの要素に、省略可能な
 （部分的な）フォーカスとして焦点を当てます。フォーカスされた値は存在する場合にだけ検証され、

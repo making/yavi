@@ -38,6 +38,8 @@ ReversibleValueValidator<String, Email> emailValidator =
 
 ## 可逆バリデータの合成
 
+可逆スキーマは、書き戻すすべてのバリデータの逆変換を必要とします。変換がテキストの正規化、値オブジェクトへのマッピング、値オブジェクトのチェックという複数の手順からなる場合、バリデータは各手順を逆にたどる方法を保つ必要があります。0.19 より前は、2 つの可逆バリデータを `andThen` で繋ぐと通常の `ValueValidator` になり、途中で逆変換が失われてスキーマがコンパイルできなくなり、`map` のたびに逆関数を書き直す必要がありました。
+
 可逆バリデータは、別の可逆バリデータと `andThen` で合成しても逆変換を保ちます。逆変換は 2 つ目のバリデータ、次に 1 つ目のバリデータの順にたどります。通常の `ValueValidator` の場合、`andThen` は通常の `ValueValidator` を返します。
 
 ```java
@@ -48,7 +50,7 @@ ReversibleValueValidator<String, Email> nonBlank = Yavi._string("email", c -> c.
                         ViolationMessage.of("email", "\"{0}\" must not be blank")));
 ```
 
-`Iso`（`am.ik.yavi.fn`）は双方向の変換を一度だけ記述します。`map(Iso)` は生成される値を変換し、`compose(Iso)` は入力を変換します。`Iso` は `andThen` で合成でき、`reverse()` で逆方向になります。
+`Iso`（`am.ik.yavi.fn`）は双方向の変換を一度だけ記述するため、入力と出力で同じ変換を 2 回書く必要がありません。`map(Iso)` は生成される値を変換し、`compose(Iso)` は入力を変換します。`Iso` は `andThen` で合成でき、`reverse()` で逆方向になります。
 
 ```java
 Iso<String, Email> emailIso = Iso.of(Email::new, Email::value);

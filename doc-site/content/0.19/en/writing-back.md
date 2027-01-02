@@ -113,7 +113,7 @@ LISTED.toMap(user);  // {id=1, name=Taro}
 * A view only writes. It is not a validator and not a `ReversibleValueValidator`, so it is rejected where the round trip is needed.
 * A view is narrowed with its own `including` and `excluding`.
 * `renaming(function)` writes a property under another key, at every depth; `renaming(path, key)` renames one property. Only the key changes. A renamed view is for a response: it is not read back and not described by the JSON Schema.
-* `including` and `excluding` also take `ConstraintMeta` constants and composed property paths in place of strings. Their names are joined with `.` to the same path, and the same checks apply.
+* `including` and `excluding` also take `ConstraintMeta` constants and composed property paths in place of strings. The view then refers to the property in the same way as a constraint, so the path is not a string that can drift from the property; the names are joined with `.` to the same path, and the same checks apply.
 
 ## Withheld properties
 

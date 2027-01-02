@@ -13,6 +13,11 @@ and lists.
 
 ## Composable property paths
 
+Without composed paths, a rule on a deep property repeats the property names as a string
+next to the getters, and a violation of such a rule has a path with one segment
+(`Property("address.city")`) instead of the property structure. Composing `ConstraintMeta`
+constants defines the getter, the name and the path once.
+
 `ConstraintMeta` now has `names()`, the property names from the root object to the
 property. `ObjectConstraintMeta` composes with another meta with `andThen` and returns a
 `PropertyPath`, a typed path that is accepted wherever the matching `XxxConstraintMeta` is
@@ -61,6 +66,11 @@ the input with `_object(...)` and validate the nested property in its validator.
 
 ## Composable reversible validators
 
+A reversible schema needs the reverse of every validator it writes back. Chaining two
+reversible validators used to lose the reverse, and the reverse of a conversion had to be
+repeated at every `map`. An `Iso` states a conversion once, and `andThen` composes the way
+back together with the forward steps.
+
 `ReversibleValueValidator` composes while keeping its reverse. `andThen` takes another
 `ReversibleValueValidator` and goes back through the second validator and then the first;
 a plain `ValueValidator` still selects the inherited `andThen` and returns a plain
@@ -102,6 +112,11 @@ contactValidator.toMap(new Contact(new Email("taro@example.com"))); // {email=ta
 
 ## Type-dispatched validation
 
+A sealed interface's variants carry no discriminator key when they are already typed
+objects: `DiscriminatedUnionValidator` reads a key of a map, and `anyOf` tries every
+alternative. A type switch dispatches on the runtime type, so only the case of the actual
+variant validates the value.
+
 A typed value whose runtime type is one of several subtypes, such as an implementation of
 a Java `sealed interface`, is validated with a type switch. `ValueValidator.switchOn()`
 returns an immutable `TypeSwitchValidator` that applies the first case whose type the
@@ -142,6 +157,10 @@ Validator<Payment> validator = ValidatorBuilder.<Payment>of()
   the `lift*` methods, ...) work on a switch.
 
 ## Partial focus into maps and lists
+
+`liftMap` and `liftList` apply one rule to every entry of a container. When a rule concerns
+one key or one index, `at(key)` and `index(i)` validate only that entry when it exists and
+locate a violation at the key or the index.
 
 `at(key)` focuses on one value of a map and `index(index)` on one element of a list, as an
 optional (partial) focus. The focused value is validated only when it exists; otherwise

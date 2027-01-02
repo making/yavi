@@ -53,7 +53,7 @@ ValueValidator<String, String> emailValue = emailValidator.map(Email::value);
 
 ## プロパティへのフォーカス
 
-`focus(meta)` は別のオブジェクトのプロパティにバリデータを適用します。プロパティは、アノテーションプロセッサが生成した `ConstraintMeta` または合成したプロパティパス（[合成したプロパティパス](using-yavi.md#composed-property-paths) を参照）で選びます。
+`Email.VALIDATOR` や郵便番号の規則のような値のバリデータは、別のオブジェクトのプロパティに再利用できます。ラムダから手で呼び出すとプロパティの名前とパスが失われるため、違反は `address.postcode` に配置されず、メッセージもプロパティではなく値のバリデータの名前になります。`focus(meta)` はプロパティを読み取り、違反をそのパスの下に一度に配置します。プロパティは、アノテーションプロセッサが生成した `ConstraintMeta` または合成したプロパティパス（[合成したプロパティパス](using-yavi.md#composed-property-paths) を参照）で選びます。
 
 ```java
 StringValidator<String> postcode = Yavi._string(c -> c.notBlank().pattern("[0-9]{3}-[0-9]{4}"));
@@ -117,7 +117,7 @@ ValueValidator<Iterable<? extends Integer>, List<Integer>> ids = Yavi._integer(c
 
 ## 1 つのエントリへのフォーカス
 
-`at(key)` は Map の 1 つの値を、`index(i)` はリストの 1 つの要素を、存在する場合にだけ検証します。これはリフトではなく部分的なフォーカスです。コンテナは変換されず、結果は検証済みの値の `Presence` です。
+`liftMap` と `liftList` はコンテナのすべての値に 1 つの規則を適用します。規則が特定のキーや位置にだけ関わる場合もあります。たとえば設定の Map の `admin` キーがメールアドレスであることや、リストの 3 番目の要素だけが対象です。すべてのエントリに規則を適用すると対象外のエントリまで拒否してしまい、Map 全体に規則を書くと違反がエントリではなく Map に報告されます。`at(key)` は Map の 1 つの値を、`index(i)` はリストの 1 つの要素を、存在する場合にだけ検証し、違反をキーまたはインデックスの下に配置します。これはリフトではなく部分的なフォーカスです。コンテナは変換されず、結果は検証済みの値の `Presence` です。
 
 ```java
 StringValidator<String> email = Yavi._string("email", c -> c.notBlank().email());

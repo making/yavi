@@ -59,7 +59,7 @@ reversible.toMap(new Circle(1.5)); // {type=circle, radius=1.5}
 
 ## 型スイッチ
 
-判別子のキーは型なしの入力で代替案を選びます。値が既に型付きで、実行時の型がバリデータを選ぶ場合、たとえば sealed インタフェースの実装の場合は、`ValueValidator.switchOn()` を使います。
+sealed インタフェースは複数のバリアントのいずれかである値を表しますが、実装がオブジェクトとして既に存在する場合は判別子のキーを持ちません。`DiscriminatedUnionValidator` は Map のキーを読むためこれらを検証できず、`anyOf` はすべての代替案を試すため、その型向けではない代替案に値が受け入れられることがあります。値が既に型付きで、実行時の型がバリデータを選ぶ場合は、`ValueValidator.switchOn()` を使います。
 
 ```java
 ValueValidator<Payment, Payment> validator = ValueValidator.<Payment>switchOn()

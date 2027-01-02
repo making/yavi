@@ -113,7 +113,7 @@ LISTED.toMap(user);  // {id=1, name=Taro}
 * ビューは書き込み専用です。バリデータでも `ReversibleValueValidator` でもないため、往復が必要な箇所では拒否されます。
 * ビューは自身の `including` と `excluding` で狭められます。
 * `renaming(function)` はすべての深さでプロパティを別のキーに書き、`renaming(path, key)` は 1 つのプロパティを改名します。変わるのはキーだけです。改名されたビューはレスポンス用であり、読み戻されたり JSON Schema に記述されたりしません。
-* `including` と `excluding` は文字列の代わりに `ConstraintMeta` 定数や合成したプロパティパスも取ります。名前は `.` で連結されて同じパスになり、同じ検査が適用されます。
+* `including` と `excluding` は文字列の代わりに `ConstraintMeta` 定数や合成したプロパティパスも取ります。制約と同じ方法でプロパティを指すため、パスがプロパティからずれる文字列になることはありません。名前は `.` で連結されて同じパスになり、同じ検査が適用されます。
 
 ## withheld のプロパティ
 

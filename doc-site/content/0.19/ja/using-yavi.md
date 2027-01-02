@@ -46,6 +46,16 @@ Validator<Order> validator = ValidatorBuilder.<Order>of()
 
 ## 合成したプロパティパス
 
+深いプロパティに対する規則は、そのプロパティを読む getter の隣に手書きの名前を書いて定義しがちです。名前は getter からずれることがあり、その名前で報告された違反のパスは `Property("address.city")` のように 1 段落ちで、フォームや JSON Pointer が求める `address` から `city` への構造になりません。`ConstraintMeta` の定数を合成すると、getter、名前、プロパティの構造を共有する型付きのパスを一度だけ定義できます。
+
+合成したパスを使わない場合は、名前を繰り返し書きます。
+
+```java
+Validator<Order> before = ValidatorBuilder.<Order>of()
+        .constraint(order -> order.address().city(), "address.city", c -> c.notBlank())
+        .build();
+```
+
 アノテーションプロセッサ（`@ConstraintTarget` または `@ConstraintTargets`）が生成したメタ定数は、`andThen` で入れ子のオブジェクトをまたいで合成できます。合成した値は `PropertyPath`（`StringPropertyPath`、`IntegerPropertyPath`、...、`ObjectPropertyPath`）で、対応するメタを受け取る場所ならどこでも使えます。
 
 ```java
@@ -162,7 +172,7 @@ Validator<User> validator = ValidatorBuilder.<User>of()
         .build();
 ```
 
-対象オブジェクトの 1 つのサブタイプに対して、`caseOf(type, validator)` または `caseOf(type, b -> ...)` は、sealed インタフェースのサブタイプのように、対象が `type` のインスタンスである場合にだけバリデータを適用します。
+対象が sealed インタフェースの実装のようないくつかのサブタイプのいずれかである場合、1 つのバリアントに対する規則は `ConstraintCondition` の中で型を調べて対象をキャストする必要があります。`caseOf(type, validator)` または `caseOf(type, b -> ...)` は型のチェックとキャストを一度だけ行い、バリアントの制約はバリアントの型に対して書くため、コンパイラが検査し、あるバリアントの規則が別のバリアントに適用されることもありません。
 
 ```java
 Validator<Payment> validator = ValidatorBuilder.<Payment>of()

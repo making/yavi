@@ -19,10 +19,10 @@ The classic `ValidatorBuilder` remains for objects that already exist, but the s
 
 YAVI 0.19 adds:
 
-* Composable property paths: `ConstraintMeta` constants compose with `andThen`, and the resulting path is used by constraints, nested validators, `focus` and property views.
-* Composable reversible validators: `Iso` and `andThen(ReversibleValueValidator)`, `compose(Iso)` and `map(Iso)` keep the reverse.
-* Type-dispatched validation: `ValueValidator.switchOn()` validates a typed value by its runtime type, and `ValidatorBuilder.caseOf` adds variant-specific constraints.
-* Partial focus: `at(key)` and `index(i)` validate one entry of a map or a list when it exists and return a `Presence`.
+* Composable property paths: `ConstraintMeta` constants compose with `andThen`, so a deep rule is written once with typed names and reported at a structured path, and the same path is used by constraints, nested validators, `focus` and property views.
+* Composable reversible validators: `Iso` states a bidirectional conversion once, and `andThen(ReversibleValueValidator)`, `compose(Iso)` and `map(Iso)` keep the reverse that a reversible schema needs.
+* Type-dispatched validation: `ValueValidator.switchOn()` validates a typed value by its runtime type instead of trying alternatives, and `ValidatorBuilder.caseOf` adds variant-specific constraints without casts.
+* Partial focus: `at(key)` and `index(i)` validate one entry of a map or a list when it exists, without applying the rule to every entry or losing the key or index in the violation path, and return a `Presence`.
 
 See [New features in 0.19.0](https://github.com/making/yavi/blob/develop/docs/NewFeatures_0.19.0.md) for the details.
 

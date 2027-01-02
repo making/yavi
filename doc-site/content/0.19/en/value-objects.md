@@ -38,7 +38,9 @@ The type tells whether a validator knows its reverse. `map(f)` is a `ValueValida
 
 ## Composing reversible validators
 
-A reversible validator keeps its reverse when it is composed with another reversible validator with `andThen`. The reverse goes back through the second validator and then the first. With a plain `ValueValidator`, `andThen` returns a plain `ValueValidator`.
+A reversible schema needs the reverse of every validator it writes back. When a conversion takes several steps (normalize text, map it to a value object, then check the value object), the validator has to keep the way back through each step. Before 0.19, chaining two reversible validators with `andThen` returned a plain `ValueValidator`, so the reverse was lost halfway and the schema no longer compiled, and the reverse had to be written again at every `map`.
+
+A reversible validator now keeps its reverse when it is composed with another reversible validator with `andThen`. The reverse goes back through the second validator and then the first; with a plain `ValueValidator`, `andThen` returns a plain `ValueValidator`.
 
 ```java
 ReversibleValueValidator<String, Email> nonBlank = Yavi._string("email", c -> c.trim().notBlank().email())
@@ -48,7 +50,7 @@ ReversibleValueValidator<String, Email> nonBlank = Yavi._string("email", c -> c.
                         ViolationMessage.of("email", "\"{0}\" must not be blank")));
 ```
 
-An `Iso` (in `am.ik.yavi.fn`) states a bidirectional conversion once. `map(Iso)` maps the produced value, `compose(Iso)` converts the input, and `Iso` composes with `andThen` and reverses with `reverse()`:
+An `Iso` (in `am.ik.yavi.fn`) states a bidirectional conversion once, so the same conversion is not written twice for input and output. `map(Iso)` maps the produced value, `compose(Iso)` converts the input, and `Iso` composes with `andThen` and reverses with `reverse()`:
 
 ```java
 Iso<String, Email> emailIso = Iso.of(Email::new, Email::value);
