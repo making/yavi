@@ -84,7 +84,7 @@ Validator<Signup> signupValidator = ValidatorBuilder.<Signup>of()
 | URI | `uri()` | 任意のスキームを持つ絶対 URI（`mailto:`、`urn:`、`s3://`）。US-ASCII 以外の文字は拒否する | `charSequence.uri` | - |
 | URL | `url()` | `java.net.URI` が解析できる URL | `charSequence.url` | - |
 | 制限付き URL | `url(url -> url.protocol(...).host(...).port(...).build())` | プロトコル、ホスト、ポートが指定した集合に含まれる有効な URL | `charSequence.url`, `charSequence.url.protocol`, `charSequence.url.host`, `charSequence.url.port` | `values` |
-| Luhn | `luhn()` | Luhn チェックサムを満たす10進数字 | `charSequence.luhn` | - |
+| Luhn | `luhn()` | Luhn チェックサムを満たす ASCII の数字 `0`-`9` | `charSequence.luhn` | - |
 | パスワードポリシー | `password(policy -> ...)` | ポリシーを満たすテキスト | `password.required`, `password.optional` | `policy` / `min`, `policies` |
 | byte 表現 | `isByte()` | `Byte` として解析できるテキスト | `charSequence.byte` | - |
 | short 表現 | `isShort()` | `Short` として解析できるテキスト | `charSequence.short` | - |
