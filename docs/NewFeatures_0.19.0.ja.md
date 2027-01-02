@@ -83,12 +83,15 @@ Validator<Address> validator = ValidatorBuilder.<Address>of()
 ```
 
 `nest(composedPath, validator)` と `nestIfPresent(composedPath, validator)` は、ネストした
-違反の前に合成したパスを付けます。`ValueValidator.focus(meta)` はメタまたは合成したパスが
-指すプロパティに値のバリデータを適用し、違反をそのパスの下に配置します。
+違反の前に合成したパスを付けます。`ValueValidator.focus(meta)` は、値のバリデータを別の
+オブジェクトのプロパティに再利用するためのものです。規則はドメインプリミティブのバリデータや
+郵便番号のバリデータなどとして一度だけ書き、`focus` で適用すると、所有する型のバリデータが
+得られます。成功すれば検証済みのプロパティの値を返し、失敗すれば違反をそのプロパティの下に、
+合成したパスを渡した場合はそのパスの下に報告します。
 
 ```java
 StringValidator<String> postcode = Yavi._string(c -> c.notBlank().pattern("[0-9]{3}-[0-9]{4}"));
-ValueValidator<User, String> validator = postcode.focus(_UserMeta.EMAIL);
+ValueValidator<Address, String> validator = postcode.focus(_AddressMeta.POSTCODE);
 ```
 
 `PropertyView`、`ObjectInputValidator.Reversible`、`DiscriminatedUnionValidator.Reversible`

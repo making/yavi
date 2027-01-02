@@ -83,13 +83,15 @@ Validator<Address> validator = ValidatorBuilder.<Address>of()
 ```
 
 `nest(composedPath, validator)` and `nestIfPresent(composedPath, validator)` prefix the
-nested violations with the composed path. `ValueValidator.focus(meta)` applies a
-validator of a value to a property selected by a meta or a composed path, and locates its
-violations under the path:
+nested violations with the composed path. `ValueValidator.focus(meta)` is for reusing a
+validator of a value on a property of another object: the rule is written once, for
+example as the validator of a domain primitive or a postcode, and applying it with
+`focus` gives a validator of the owning type that returns the validated property value or
+reports the violation at the property, and under the composed path when a path is given:
 
 ```java
 StringValidator<String> postcode = Yavi._string(c -> c.notBlank().pattern("[0-9]{3}-[0-9]{4}"));
-ValueValidator<User, String> validator = postcode.focus(_UserMeta.EMAIL);
+ValueValidator<Address, String> validator = postcode.focus(_AddressMeta.POSTCODE);
 ```
 
 `including` and `excluding` of `PropertyView`, `ObjectInputValidator.Reversible` and

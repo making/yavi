@@ -53,7 +53,7 @@ ValueValidator<String, String> emailValue = emailValidator.map(Email::value);
 
 ## プロパティへのフォーカス
 
-`Email.VALIDATOR` や郵便番号の規則のような値のバリデータは、別のオブジェクトのプロパティに再利用できます。ラムダから手で呼び出すとプロパティの名前とパスが失われるため、違反は `address.postcode` に配置されず、メッセージもプロパティではなく値のバリデータの名前になります。`focus(meta)` はプロパティを読み取り、違反をそのパスの下に一度に配置します。プロパティは、アノテーションプロセッサが生成した `ConstraintMeta` または合成したプロパティパス（[合成したプロパティパス](using-yavi.md#composed-property-paths) を参照）で選びます。
+`Email.VALIDATOR` や郵便番号の規則のような値のバリデータは、別のオブジェクトのプロパティに再利用できます。ラムダから手で呼び出すとプロパティの名前とパスが失われるため、違反は `address.postcode` に配置されず、メッセージもプロパティではなく値のバリデータの名前になります。`focus(meta)` はプロパティを読み取り、違反をそのパスの下に一度に配置します。スキーマの `_property(meta, validator)` の `ValueValidator` 版であり、規則を値バリデータとして一度だけ書き、プロパティにその名前とパスで適用します。プロパティは、アノテーションプロセッサが生成した `ConstraintMeta` または合成したプロパティパス（[合成したプロパティパス](using-yavi.md#composed-property-paths) を参照）で選びます。
 
 ```java
 StringValidator<String> postcode = Yavi._string(c -> c.notBlank().pattern("[0-9]{3}-[0-9]{4}"));
