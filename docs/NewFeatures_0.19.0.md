@@ -1,10 +1,11 @@
 # New features in 0.19.0
 
-YAVI 0.19.0 adds composable, typed, read-only property paths to `ConstraintMeta` and
-composable reversible validators.
+YAVI 0.19.0 adds composable, typed, read-only property paths to `ConstraintMeta`,
+composable reversible validators and type-dispatched validation.
 
 * [Composable property paths](#composable-property-paths)
 * [Composable reversible validators](#composable-reversible-validators)
+* [Type-dispatched validation](#type-dispatched-validation)
 
 ## Composable property paths
 
@@ -94,3 +95,44 @@ contactValidator.toMap(new Contact(new Email("taro@example.com"))); // {email=ta
   `formattingWith`, `constraintOnTarget`, `optional`, `nullable`, `defaultValue`,
   `recover`, `recoverWith`, the `lift*` methods, `lazy` and `recursive`) keep the reverse
   of a composed validator.
+
+## Type-dispatched validation
+
+A typed value whose runtime type is one of several subtypes, such as an implementation of
+a Java `sealed interface`, is validated with a type switch. `ValueValidator.switchOn()`
+returns an immutable `TypeSwitchValidator` that applies the first case whose type the
+input is an instance of, and returns the validated value unchanged.
+
+```java
+sealed interface Payment permits Card, Transfer {}
+record Card(String number) implements Payment {}
+record Transfer(String accountNumber) implements Payment {}
+
+ValueValidator<Payment, Payment> validator = ValueValidator.<Payment>switchOn()
+        .caseOf(Card.class, cardValidator)
+        .caseOf(Transfer.class, transferValidator);
+```
+
+A `null` input is reported with `object.notNull`, and an input that matches no case with
+`object.oneOf` whose argument lists the simple names of the case types in order. The
+selected case keeps its violations, names, paths and alternatives. A switch describes its
+input as `ValueDescription.NotNull` of `ValueDescription.AnyOf` of the case descriptions;
+it is not reversible.
+
+`ValidatorBuilder.caseOf` adds constraints for one variant of the target object itself.
+They are applied at validation time only when the target is an instance of the type, and
+their violations are accumulated with the other constraints unless the validator is
+fail-fast.
+
+```java
+Validator<Payment> validator = ValidatorBuilder.<Payment>of()
+        .caseOf(Card.class, b -> b._string(Card::number, "number", c -> c.notBlank().pattern("[0-9]{16}")))
+        .caseOf(Transfer.class, b -> b._string(Transfer::accountNumber, "accountNumber", c -> c.notBlank()))
+        .build();
+```
+
+* `TypeSwitchValidator` accepts a typed value, so `readingWith(...)` and `untyped()` throw
+  `UnsupportedOperationException`; use `DiscriminatedUnionValidator` for untyped input
+  selected by a discriminator.
+* The standard combinators (`named`, `prefixed`, `andThen`, `map`, `optional`, `nullable`,
+  the `lift*` methods, ...) work on a switch.

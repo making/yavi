@@ -95,6 +95,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -133,7 +134,8 @@ import org.jspecify.annotations.Nullable;
  * Besides property constraints, the builder supports nested object validation
  * ({@link #nest(Function, String, Validator)}), element validation for collections, maps
  * and arrays ({@link #forEach(ToCollection, String, Validator)}), conditional validation
- * ({@link #constraintOnCondition(ConstraintCondition, Validator)}), constraint groups
+ * ({@link #constraintOnCondition(ConstraintCondition, Validator)}), variant-specific
+ * validation of a typed target ({@link #caseOf(Class, Validator)}), constraint groups
  * ({@link #constraintOnGroup(ConstraintGroup, Validator)}), validation of the target
  * itself ({@link #constraintOnTarget(Predicate, String, ViolationMessage)}), custom
  * message formatting ({@link #messageFormatter(MessageFormatter)}), fail-fast mode
@@ -1738,6 +1740,76 @@ public class ValidatorBuilder<T> {
 	 */
 	public ValidatorBuilder<T> constraintOnGroup(ConstraintGroup group, ValidatorBuilderConverter<T> converter) {
 		return this.constraintOnCondition(group.toCondition(), converter);
+	}
+
+	/**
+	 * Adds a validator that is applied only when the target object is an instance of the
+	 * given type, for constraints that hold for one variant of a typed object such as an
+	 * implementation of a sealed interface.
+	 *
+	 * <p>
+	 * The type check is evaluated at validation time, like the condition of
+	 * {@link #constraintOnCondition(ConstraintCondition, Validator)}. When the target is
+	 * an instance of {@code type}, it is validated with the given validator and its
+	 * violations are reported alongside the other constraints, with the names and paths
+	 * built for {@code type}. They are accumulated unless the given validator or this
+	 * builder is fail-fast. Any other target is not validated by the given validator.
+	 *
+	 * <p>
+	 * Example: <pre>{@code
+	 * sealed interface Payment permits Card, Transfer {}
+	 * record Card(String number) implements Payment {}
+	 * record Transfer(String accountNumber) implements Payment {}
+	 *
+	 * Validator<Payment> validator = ValidatorBuilder.<Payment>of()
+	 *     .caseOf(Card.class, ValidatorBuilder.<Card>of()
+	 *         ._string(Card::number, "number", c -> c.notBlank().pattern("[0-9]{16}"))
+	 *         .build())
+	 *     .caseOf(Transfer.class, b -> b._string(Transfer::accountNumber, "accountNumber", c -> c.notBlank()))
+	 *     .build();
+	 * }</pre>
+	 * @param <S> the type of the variant
+	 * @param type the type of the variant
+	 * @param validator the validator applied to a target that is an instance of
+	 * {@code type}
+	 * @return this builder
+	 * @throws NullPointerException if {@code type} or {@code validator} is {@code null}
+	 * @since 0.19.0
+	 * @see #caseOf(Class, ValidatorBuilderConverter)
+	 */
+	public <S extends T> ValidatorBuilder<T> caseOf(Class<S> type, Validator<S> validator) {
+		Objects.requireNonNull(type, "'type' must not be null.");
+		Objects.requireNonNull(validator, "'validator' must not be null.");
+		final ConstraintCondition<T> condition = (target, constraintContext) -> target != null
+				&& type.isInstance(target);
+		final Function<T, @Nullable S> nested = target -> type.isInstance(target) ? type.cast(target) : null;
+		final Validatable<T> nestedValidator = new NestedValidator<>(nested, validator, "", List.of());
+		this.conditionalValidators.add(new Pair<>(condition, nestedValidator));
+		return this;
+	}
+
+	/**
+	 * Adds a validator defined by a builder converter that is applied only when the
+	 * target object is an instance of the given type, as
+	 * {@link #caseOf(Class, Validator)} does.
+	 *
+	 * <p>
+	 * A new builder is created, passed to {@code constraints} and built into a validator,
+	 * which is applied to a target that is an instance of {@code type}. The new builder
+	 * uses the message key separator of this builder.
+	 * @param <S> the type of the variant
+	 * @param type the type of the variant
+	 * @param constraints a function that configures a new builder with the
+	 * variant-specific constraints
+	 * @return this builder
+	 * @throws NullPointerException if {@code type} or {@code constraints} is {@code null}
+	 * @since 0.19.0
+	 * @see #caseOf(Class, Validator)
+	 */
+	public <S extends T> ValidatorBuilder<T> caseOf(Class<S> type, ValidatorBuilderConverter<S> constraints) {
+		Objects.requireNonNull(type, "'type' must not be null.");
+		Objects.requireNonNull(constraints, "'constraints' must not be null.");
+		return this.caseOf(type, constraints.apply(new ValidatorBuilder<>(this.messageKeySeparator)).build());
 	}
 
 	/**

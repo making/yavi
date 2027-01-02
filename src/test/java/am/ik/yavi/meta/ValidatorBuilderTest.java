@@ -13,6 +13,7 @@ import am.ik.yavi.builder.ArgumentsValidatorBuilder;
 import am.ik.yavi.builder.ValidatorBuilder;
 import am.ik.yavi.core.ConstraintContext;
 import am.ik.yavi.core.ConstraintGroup;
+import am.ik.yavi.core.ConstraintViolation;
 import am.ik.yavi.core.ConstraintViolations;
 import am.ik.yavi.core.ConstraintViolationsException;
 import am.ik.yavi.core.PathSegment;
@@ -408,6 +409,62 @@ public class ValidatorBuilderTest {
 			.applicative();
 		assertThat(validator.validate("1234", group).isValid()).isFalse();
 		assertThat(validator.validate("1234").isValid()).isTrue();
+	}
+
+	@Test
+	void caseOfAppliesVariantSpecificConstraints() {
+		final Validator<Payment> validator = ValidatorBuilder.<Payment>of()
+			._string(Payment::id, "id", c -> c.notBlank())
+			.caseOf(Card.class, b -> b._string(Card::number, "number", c -> c.notBlank().pattern("[0-9]{4}")))
+			.caseOf(Transfer.class,
+					ValidatorBuilder.<Transfer>of()
+						._string(Transfer::accountNumber, "accountNumber", c -> c.notBlank().startsWith("T"))
+						.build())
+			.build();
+		// only the case of the runtime type is applied
+		assertThat(validator.validate(new Card("p1", "4111")).isValid()).isTrue();
+		assertThat(validator.validate(new Transfer("p2", "T123")).isValid()).isTrue();
+		// the violations of the case are accumulated with the other constraints, with
+		// the names and paths built for the variant
+		final ConstraintViolations cardViolations = validator.validate(new Card("", "41"));
+		assertThat(cardViolations).hasSize(2);
+		assertThat(cardViolations).extracting(ConstraintViolation::name).containsExactly("id", "number");
+		assertThat(cardViolations.get(1).path()).containsExactly(new PathSegment.Property("number"));
+		assertThat(validator.validate(new Transfer("p1", "123"))).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("accountNumber");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("accountNumber"));
+		});
+		// the builder is fail-fast: the variant validator is applied fail-fast too
+		final ConstraintViolations failFast = ValidatorBuilder.<Payment>of()
+			.caseOf(Card.class, b -> b._string(Card::number, "number", c -> c.notBlank().pattern("[0-9]{4}")))
+			.failFast(true)
+			.build()
+			.validate(new Card("p1", "41"));
+		assertThat(failFast).singleElement().extracting(ConstraintViolation::name).isEqualTo("number");
+		// a nested builder prefixes the violations of the variant with its path
+		record PaymentHolder(String reference, Payment payment) {
+		}
+		final Validator<PaymentHolder> holder = ValidatorBuilder.<PaymentHolder>of()
+			.nest(PaymentHolder::payment, "payment", validator)
+			.build();
+		assertThat(holder.validate(new PaymentHolder("r1", new Card("p1", "41")))).singleElement()
+			.satisfies(violation -> {
+				assertThat(violation.name()).isEqualTo("payment.number");
+				assertThat(violation.path()).containsExactly(new PathSegment.Property("payment"),
+						new PathSegment.Property("number"));
+			});
+	}
+
+	sealed interface Payment {
+
+		String id();
+
+	}
+
+	record Card(String id, String number) implements Payment {
+	}
+
+	record Transfer(String id, String accountNumber) implements Payment {
 	}
 
 }

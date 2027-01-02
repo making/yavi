@@ -5,10 +5,12 @@
 package am.ik.yavi.core;
 
 import java.math.BigDecimal;
+import java.nio.CharBuffer;
 import java.text.Normalizer;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -341,6 +343,129 @@ class ValueValidatorTest {
 									.containsExactly("amount", "amount")));
 
 		assertThatThrownBy(ValueValidator::anyOf).isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	@SuppressWarnings("NullAway")
+	void switchOnValidatesAValueByItsRuntimeType() {
+		final Validator<Card> cardValidator = ValidatorBuilder.<Card>of()
+			._string(Card::number, "number", c -> c.notBlank().pattern("[0-9]{4}"))
+			.build();
+		final ValueValidator<Transfer, Transfer> transferValidator = ValidatorBuilder.<Transfer>of()
+			._string(Transfer::accountNumber, "accountNumber", c -> c.notBlank())
+			.build()
+			.applicative();
+		final ValueValidator<Payment, Payment> payment = ValueValidator.<Payment>switchOn()
+			.caseOf(Card.class, cardValidator)
+			.caseOf(Transfer.class, transferValidator);
+		final Card card = new Card("4111");
+		assertThat(payment.validated(card)).isSameAs(card);
+		assertThat(payment.validated(new Transfer("123"))).isEqualTo(new Transfer("123"));
+		// the violations of the selected case are kept
+		assertThat(payment.validate(new Card("41")).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("number");
+			assertThat(violation.messageKey()).isEqualTo("charSequence.pattern");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("number"));
+		});
+		// a null input is rejected under the property name, with the given locale
+		assertThat(payment.validate(null, Locale.JAPAN).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEmpty();
+			assertThat(violation.messageKey()).isEqualTo("object.notNull");
+			assertThat(violation.violatedValue()).isNull();
+			assertThat(violation.locale()).isEqualTo(Locale.JAPAN);
+		});
+		assertThat(payment.named("payment").validate(null).errors()).singleElement()
+			.extracting(ConstraintViolation::name)
+			.isEqualTo("payment");
+		// named and prefixed locate the violations of the selected case
+		assertThat(payment.named("payment").validate(new Card("41")).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("payment.number");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("payment"),
+					new PathSegment.Property("number"));
+		});
+		// andThen works on the value of the selected case
+		final ValueValidator<Payment, String> typeName = (p, locale, context) -> Validated
+			.successWith(p instanceof Card ? "card" : "transfer");
+		assertThat(payment.andThen(typeName).validated(new Transfer("123"))).isEqualTo("transfer");
+		assertThat(payment.andThen(typeName).validate(new Card("41")).errors()).singleElement()
+			.extracting(ConstraintViolation::messageKey)
+			.isEqualTo("charSequence.pattern");
+		// the other combinators accept null or reject untested input as usual
+		assertThat(payment.optional().validated(null)).isEmpty();
+		assertThatThrownBy(() -> ValueValidator.<Payment>switchOn().caseOf(null, cardValidator))
+			.isInstanceOf(NullPointerException.class);
+		assertThatThrownBy(() -> ValueValidator.<Payment>switchOn().caseOf(Card.class, (Validator<Card>) null))
+			.isInstanceOf(NullPointerException.class);
+	}
+
+	@Test
+	void switchOnReportsOneOfWhenNoCaseMatches() {
+		final ValueValidator<CharSequence, CharSequence> text = ValueValidator.<CharSequence>switchOn()
+			.caseOf(String.class, Yavi._string("text", c -> c.notBlank()))
+			.caseOf(StringBuilder.class, ValidatorBuilder.<StringBuilder>of().build());
+		final CharBuffer none = CharBuffer.wrap("x");
+		assertThat(text.validate(none).errors()).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEmpty();
+			assertThat(violation.messageKey()).isEqualTo("object.oneOf");
+			assertThat(violation.violatedValue()).isSameAs(none);
+			assertThat(violation.args()).containsExactly("", List.of("String", "StringBuilder"), none);
+			assertThat(violation.params()).containsExactly(Map.entry("values", List.of("String", "StringBuilder")));
+			assertThat(violation.message())
+				.isEqualTo("The value must be one of the following values: [String, StringBuilder]");
+		});
+		assertThat(text.named("text").validate(none).errors()).singleElement()
+			.extracting(ConstraintViolation::name)
+			.isEqualTo("text");
+	}
+
+	@Test
+	void switchOnUsesTheFirstMatchingCase() {
+		final ValueValidator<Animal, Animal> first = ValidatorBuilder.<Animal>of()
+			.constraintOnTarget(a -> false, "animal", ViolationMessage.of("animal.invalid", "not an animal"))
+			.build()
+			.applicative();
+		final ValueValidator<Dog, Dog> second = ValidatorBuilder.<Dog>of().build().applicative();
+		final ValueValidator<Animal, Animal> animal = ValueValidator.<Animal>switchOn()
+			.caseOf(Animal.class, first)
+			.caseOf(Dog.class, second);
+		assertThat(animal.validate(new Dog()).errors()).singleElement()
+			.extracting(ConstraintViolation::messageKey)
+			.isEqualTo("animal.invalid");
+	}
+
+	@Test
+	void switchOnDescribesItsTypedInputAndRejectsUntypedInput() {
+		final ValueDescription card = new ValueDescription.Value("number", Card.class, List.of());
+		final ValueDescription transfer = new ValueDescription.Value("accountNumber", Transfer.class, List.of());
+		final ValueValidator<Payment, Payment> payment = ValueValidator.<Payment>switchOn()
+			.caseOf(Card.class, ValidatorBuilder.<Card>of().build().applicative().describedAs(card))
+			.caseOf(Transfer.class, ValidatorBuilder.<Transfer>of().build().applicative().describedAs(transfer));
+		assertThat(payment.description())
+			.isEqualTo(new ValueDescription.NotNull(new ValueDescription.AnyOf(List.of(card, transfer))));
+		assertThat(payment.description().acceptsNull()).isFalse();
+		assertThatThrownBy(() -> payment.readingWith(InputReader.ofJdkTypes()))
+			.isInstanceOf(UnsupportedOperationException.class);
+		assertThatThrownBy(payment::untyped).isInstanceOf(UnsupportedOperationException.class);
+	}
+
+	sealed interface Payment {
+
+	}
+
+	record Card(String number) implements Payment {
+
+	}
+
+	record Transfer(String accountNumber) implements Payment {
+
+	}
+
+	static class Animal {
+
+	}
+
+	static class Dog extends Animal {
+
 	}
 
 }

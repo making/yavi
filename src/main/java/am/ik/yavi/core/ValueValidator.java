@@ -51,7 +51,8 @@ import java.util.regex.Pattern;
  * The type of the produced value tells whether it can be {@code null}: a validator
  * succeeds with {@code null} only if {@code X} is nullable, as after {@link #nullable()}.
  * The validators created by the builders of single values therefore require the value and
- * report {@code null} as a violation. An implementation that passes a {@code null} input
+ * report {@code null} as a violation. A value whose runtime type selects the validator is
+ * validated with {@link #switchOn()}. An implementation that passes a {@code null} input
  * on declares {@code @Nullable} for {@code X}; with NullAway, write it as a class instead
  * of a lambda, whose nullable type argument NullAway does not see yet.
  *
@@ -945,6 +946,36 @@ public interface ValueValidator<T, X extends @Nullable Object> {
 	private static <X extends @Nullable Object> Validated<X> recovered(Validated<X> validated,
 			Function<? super ConstraintViolations, ? extends X> fallback) {
 		return validated.isValid() ? validated : Validated.successWith(fallback.apply(validated.errors()));
+	}
+
+	/**
+	 * Returns an empty {@link TypeSwitchValidator} that validates a typed value with the
+	 * case of its runtime type. Add cases with
+	 * {@link TypeSwitchValidator#caseOf(Class, ValueValidator)} or
+	 * {@link TypeSwitchValidator#caseOf(Class, Validator)}:
+	 *
+	 * <pre>{@code
+	 * sealed interface Payment permits Card, Transfer {}
+	 * record Card(String number) implements Payment {}
+	 * record Transfer(String accountNumber) implements Payment {}
+	 *
+	 * ValueValidator<Payment, Payment> validator = ValueValidator.<Payment>switchOn()
+	 *     .caseOf(Card.class, cardValidator)
+	 *     .caseOf(Transfer.class, transferValidator);
+	 * }</pre>
+	 *
+	 * <p>
+	 * The returned validator requires a non-{@code null} input and applies the first case
+	 * whose type the input is an instance of. Its input is a typed value: an untyped
+	 * input, such as a map whose discriminator selects the alternative, is validated with
+	 * {@link am.ik.yavi.input.DiscriminatedUnionValidator}.
+	 * @param <T> the type of the object to be validated
+	 * @return an empty type switch validator
+	 * @since 0.19.0
+	 * @see TypeSwitchValidator
+	 */
+	static <T> TypeSwitchValidator<T> switchOn() {
+		return new TypeSwitchValidator<>();
 	}
 
 	/**
