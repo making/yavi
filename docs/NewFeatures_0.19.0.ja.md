@@ -2,14 +2,55 @@
 
 [English](NewFeatures_0.19.0.md)
 
-YAVI 0.19.0 では、`ConstraintMeta` に対する合成可能で型付きの読み取り専用プロパティパス、
-合成可能な可逆バリデータ、型による検証の振り分け、Map とリストへの部分フォーカスが
-加わりました。
+YAVI 0.19.0 では、型レベルの制約メタデータとメタデータで名前を付けるスキーマの
+プロパティが加わり、続いて `ConstraintMeta` に対する合成可能で型付きの読み取り専用
+プロパティパス、合成可能な可逆バリデータ、型による検証の振り分け、Map とリストへの
+部分フォーカスが加わりました。
 
+* [型レベルの `@ConstraintTargets`](#型レベルの-constrainttargets)
+* [スキーマ API での制約メタデータ](#スキーマ-api-での制約メタデータ)
 * [合成可能なプロパティパス](#合成可能なプロパティパス)
 * [合成可能な可逆バリデータ](#合成可能な可逆バリデータ)
 * [型による検証の振り分け](#型による検証の振り分け)
 * [Map とリストへの部分フォーカス](#map-とリストへの部分フォーカス)
+
+## 型レベルの `@ConstraintTargets`
+
+[PR #634](https://github.com/making/yavi/pull/634) で、アノテーションプロセッサ用の
+型レベルのアノテーション `am.ik.yavi.meta.ConstraintTargets` が加わりました。
+`@ConstraintTargets` を付けた型には、宣言された getter（`getX()`、プリミティブな
+`boolean` なら `isX()`）または宣言されたフィールドと同じ名前のメソッド（レコードの
+アクセサや流れるような getter）から見つけたプロパティごとに 1 つの定数を持つ `_FooMeta`
+が生成され、getter ごとにアノテーションを付ける必要はありません。同じ名前のプロパティで
+見つけたものより、`@ConstraintTarget` を付けたメンバーが優先されます。
+
+```java
+@ConstraintTargets
+public record UserForm(String name, int age) {}
+// generates _UserFormMeta.NAME and _UserFormMeta.AGE
+```
+
+生成された定数は、制約やスキーマのメソッドが受け取る `ConstraintMeta` です。見つけられる
+プロパティがない型はコンパイル時に報告され、Lombok のように別のアノテーションプロセッサが
+getter を生成する場合は、プロセッサの順序についてのヒントが示されます。
+
+## スキーマ API での制約メタデータ
+
+[PR #635](https://github.com/making/yavi/pull/635) で、`Yavi.schema()` と
+`Yavi.reversibleSchema()` に `_property(meta, validator)` が、`DynamicSchema` と
+`ReversibleDynamicSchema` に `property(meta, validator)` が加わりました。アノテーション
+プロセッサが生成した `ConstraintMeta` でプロパティに名前を付けられ、メタデータの型は
+検証済みの型とコンパイル時に照合されるため、一致しない場合はコンパイルできません。
+`null` を受け入れるバリデータと可逆バリデータ用のオーバーロードもあります。
+
+```java
+ObjectInputValidator<Signup> signupValidator = Yavi.schema()
+        ._property(_SignupMeta.EMAIL, Yavi._string(c -> c.notBlank().email()))
+        ._property(_SignupMeta.AGE, Yavi._integer(c -> c.greaterThanOrEqual(0)))
+        .fromMap(Signup::new);
+```
+
+プロパティ名は `meta.name()` から取られます。
 
 ## 合成可能なプロパティパス
 
