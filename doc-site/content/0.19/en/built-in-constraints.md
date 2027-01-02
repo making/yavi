@@ -84,7 +84,7 @@ Use `_string` for a `String`; the classic style also has `_charSequence` for a `
 | URI | `uri()` | an absolute URI with a scheme of any kind (`mailto:`, `urn:`, `s3://`); a character outside US-ASCII is rejected | `charSequence.uri` | - |
 | URL | `url()` | a URL that `java.net.URI` parses | `charSequence.url` | - |
 | URL with restrictions | `url(url -> url.protocol(...).host(...).port(...).build())` | a valid URL whose protocol, host and port are in the given sets | `charSequence.url`, `charSequence.url.protocol`, `charSequence.url.host`, `charSequence.url.port` | `values` |
-| Luhn | `luhn()` | decimal digits that pass the Luhn checksum | `charSequence.luhn` | - |
+| Luhn | `luhn()` | ASCII digits `0`-`9` that pass the Luhn checksum | `charSequence.luhn` | - |
 | Password policy | `password(policy -> ...)` | text that meets the policies | `password.required`, `password.optional` | `policy` / `min`, `policies` |
 | Byte representation | `isByte()` | text that parses as a `Byte` | `charSequence.byte` | - |
 | Short representation | `isShort()` | text that parses as a `Short` | `charSequence.short` | - |

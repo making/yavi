@@ -460,7 +460,9 @@ class CharSequenceConstraintTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "4111111111111112", "4242424242424243", "401288888888188a" })
+	@ValueSource(strings = { "4111111111111112", "4242424242424243", "401288888888188a",
+			"\uFF14\uFF11\uFF11\uFF11\uFF11\uFF11\uFF11\uFF11\uFF11\uFF11\uFF11\uFF11\uFF11\uFF11\uFF11\uFF11",
+			"\u0664\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661" })
 	void invalidLuhn(String value) {
 		final Predicate<String> predicate = retrievePredicate(c -> c.luhn());
 		assertThat(predicate.test(value)).isFalse();
