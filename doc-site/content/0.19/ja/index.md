@@ -19,6 +19,8 @@ YAVI（発音は jɑ-vάɪ）は *Yet Another ValIdation* の略です。Java �
 
 YAVI 0.19 では次が加わりました。
 
+* 型レベルの `@ConstraintTargets`: 型に一度アノテーションを付けると、アノテーションプロセッサが getter からメタ定数を生成します。
+* スキーマ API での制約メタデータ: `_property(meta, validator)` と `property(meta, validator)` が `ConstraintMeta` でスキーマのプロパティに名前を付け、メタデータの型をコンパイル時に照合します。
 * 合成可能なプロパティパス: `ConstraintMeta` の定数を `andThen` で合成でき、深い規則を型付きの名前で一度だけ書いて構造化されたパスで報告できます。そのパスは制約、ネストしたバリデータ、`focus`、プロパティビューで共有されます。
 * 合成可能な可逆バリデータ: `Iso` は双方向の変換を一度だけ記述し、`andThen(ReversibleValueValidator)`、`compose(Iso)`、`map(Iso)` が可逆スキーマに必要な逆変換を保ちます。
 * 型による検証の振り分け: `ValueValidator.switchOn()` は代替案を順に試す代わりに実行時の型で型付きの値を検証し、`ValidatorBuilder.caseOf` はキャストなしでバリアント固有の制約を追加します。

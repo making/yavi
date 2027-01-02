@@ -19,6 +19,8 @@ The classic `ValidatorBuilder` remains for objects that already exist, but the s
 
 YAVI 0.19 adds:
 
+* Type-level `@ConstraintTargets`: a type is annotated once and the annotation processor generates the meta constants from its getters.
+* Constraint metadata in the Schema API: `_property(meta, validator)` and `property(meta, validator)` name schema properties by `ConstraintMeta` and check the metadata type at compile time.
 * Composable property paths: `ConstraintMeta` constants compose with `andThen`, so a deep rule is written once with typed names and reported at a structured path, and the same path is used by constraints, nested validators, `focus` and property views.
 * Composable reversible validators: `Iso` states a bidirectional conversion once, and `andThen(ReversibleValueValidator)`, `compose(Iso)` and `map(Iso)` keep the reverse that a reversible schema needs.
 * Type-dispatched validation: `ValueValidator.switchOn()` validates a typed value by its runtime type instead of trying alternatives, and `ValidatorBuilder.caseOf` adds variant-specific constraints without casts.
