@@ -1,6 +1,6 @@
 # 値オブジェクトと変換
 
-検証済みの値を、オブジェクトに渡す前にドメイン型へ変換できます。このページでは `map`、可逆マッピング、`preprocess`、`compose`、名前付きバリデータの再利用を扱います。
+検証済みの値を、オブジェクトに渡す前にドメイン型へ変換できます。このページでは `map`、可逆マッピングとその合成、`preprocess`、`compose`、名前付きバリデータの再利用を扱います。
 
 ## プロパティの値オブジェクトへのマッピング
 
@@ -36,6 +36,36 @@ ReversibleValueValidator<String, Email> emailValidator =
 
 型が、バリデータが逆変換を知っているかどうかを示します。`map(f)` は `ValueValidator` で、`map(f, g)` は `ReversibleValueValidator` です。可逆スキーマはこれを受け取り、通常のスキーマも受け入れます。`toMap`、`reverse`、ビューについては [オブジェクトの書き戻し](writing-back.md) を参照してください。
 
+## 可逆バリデータの合成
+
+可逆バリデータは、別の可逆バリデータと `andThen` で合成しても逆変換を保ちます。逆変換は 2 つ目のバリデータ、次に 1 つ目のバリデータの順にたどります。通常の `ValueValidator` の場合、`andThen` は通常の `ValueValidator` を返します。
+
+```java
+ReversibleValueValidator<String, Email> nonBlank = Yavi._string("email", c -> c.trim().notBlank().email())
+        .map(Email::new, Email::value)
+        .andThen(Yavi._object(Email.class)
+                .constraintOnTarget(email -> !email.value().isBlank(), "email",
+                        ViolationMessage.of("email", "\"{0}\" must not be blank")));
+```
+
+`Iso`（`am.ik.yavi.fn`）は双方向の変換を一度だけ記述します。`map(Iso)` は生成される値を変換し、`compose(Iso)` は入力を変換します。`Iso` は `andThen` で合成でき、`reverse()` で逆方向になります。
+
+```java
+Iso<String, Email> emailIso = Iso.of(Email::new, Email::value);
+
+ReversibleValueValidator<String, Email> emailValidator =
+        Yavi._string("email", c -> c.trim().notBlank().email()).map(emailIso);
+ReversibleValueValidator<Email, String> emailText =
+        Yavi._string("email", c -> c.trim().notBlank().email()).compose(emailIso.reverse());
+
+emailText.reverse("taro@example.com"); // Email[value=taro@example.com]
+```
+
+* `map(Iso)` は `Iso` の 2 方向を使った `map(f, g)` です。
+* `compose(Iso)` は入力の型を変えるため、`compose(f)` と同様に記述は不明になり、`readingWith(...)` はサポートされません。
+* 合成した可逆バリデータは `Yavi.reversibleSchema()` が受け取り、値を書き戻します。
+* 可逆な `anyOf` はありません。値はどの代替が生成したかを示さないためです。
+
 ## 前処理
 
 `preprocess(f)` は、同じ型の入力を制約の前に変換します。制約と生成される値は変換後の値を参照し、`null` は変換されません。
@@ -56,7 +86,7 @@ ValueValidator<byte[], String> tokenValidator = Yavi._string("token", c -> c.not
         .compose(bytes -> Base64.getEncoder().encodeToString(bytes));
 ```
 
-合成したバリデータの入力型は不明であり、その記述も不明です。文書のルートや `anyOf` の代替のように入力型が必要な場所で使う場合は、`untyped(type)` で与えます。
+合成したバリデータの入力型は不明であり、その記述も不明です。文書のルートや `anyOf` の代替のように入力型が必要な場所で使う場合は、`untyped(type)` で与えます。双方向の変換で `compose` する場合は「[可逆バリデータの合成](#composing-reversible-validators)」を参照してください。
 
 ## ドメインプリミティブ
 

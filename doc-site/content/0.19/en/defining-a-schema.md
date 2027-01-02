@@ -65,6 +65,8 @@ Yavi.schema()
 
 `_property` uses the metadata for the property name and type. `_embedded` and `_rest` have no property name and are added as before.
 
+`_property` takes a meta that names one property. A composed path (see [Composed property paths](using-yavi.md#composed-property-paths)) is rejected with `IllegalArgumentException`; define the parent object with `_object` and validate the property in its validator.
+
 ## Constraints
 
 The lambda receives the constraint object of the type. Its methods are the constraints that apply to that type:

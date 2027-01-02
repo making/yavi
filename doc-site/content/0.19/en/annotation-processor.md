@@ -168,9 +168,16 @@ The processor generates a meta for the declared type of the annotated member. Th
 
 An enum target uses `ObjectConstraintMeta`.
 
+A meta constant implements `ConstraintMeta`, which has `names()`, the property names from the root object to the property. `ObjectConstraintMeta` composes with the meta of a nested property with `andThen` and returns a typed `PropertyPath` (`StringPropertyPath`, `IntegerPropertyPath`, ..., `ObjectPropertyPath`), which is accepted wherever the matching meta is accepted, such as `constraint(...)` and `nest(...)` of `ValidatorBuilder`, `focus(...)` of a `ValueValidator` and `including`/`excluding` of a property view. See [Composed property paths](using-yavi.md#composed-property-paths).
+
+```java
+StringPropertyPath<Order> city = _OrderMeta.ADDRESS.andThen(_AddressMeta.CITY);
+```
+
 ## Changes in 0.19
 
 * `@ConstraintTargets` generates a meta constant for each getter of a type.
+* `ConstraintMeta` has `names()`, and `ObjectConstraintMeta` composes with another meta into a `PropertyPath` with `andThen`.
 
 ## Changes in 0.18
 

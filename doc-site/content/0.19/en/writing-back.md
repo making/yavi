@@ -58,6 +58,7 @@ round trip valid: true
 
 * `fromMapReversible(f, accessor1, ..., accessorN)` is `fromMap(f)` with one accessor per argument, which returns the validated value of that argument from the object.
 * `map(f, g)` is `map(f)` with the function that goes from the mapped value back to the input. It returns a `ReversibleValueValidator`, whose `reverse(x)` is the input that `x` is read from.
+* `andThen(ReversibleValueValidator)`, `compose(Iso)` and `map(Iso)` of a `ReversibleValueValidator` keep its reverse. An `Iso` states a bidirectional conversion once; see [Composing reversible validators](value-objects.md#composing-reversible-validators).
 * `flatFromMapReversible` and `flatOfReversible` are the counterparts of `flatFromMap` and `of`.
 * `ReversibleValueValidator.recursive(self -> ...)` is `recursive` for a structure that contains itself.
 * `Yavi.reversibleDynamicSchema()` writes back the map of validated values.
@@ -112,6 +113,7 @@ LISTED.toMap(user);  // {id=1, name=Taro}
 * A view only writes. It is not a validator and not a `ReversibleValueValidator`, so it is rejected where the round trip is needed.
 * A view is narrowed with its own `including` and `excluding`.
 * `renaming(function)` writes a property under another key, at every depth; `renaming(path, key)` renames one property. Only the key changes. A renamed view is for a response: it is not read back and not described by the JSON Schema.
+* `including` and `excluding` also take `ConstraintMeta` constants and composed property paths in place of strings. Their names are joined with `.` to the same path, and the same checks apply.
 
 ## Withheld properties
 

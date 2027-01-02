@@ -104,6 +104,7 @@ profile.setBio(patch.bio().orElse(profile.getBio())); // null if the key is null
 * `presence()` is not available on an `_embedded` or `_rest` property, which is not read from a key, or after `optional()`, whose `Optional` would be wrapped.
 * With `apply(f)`, the argument itself is a `Presence`; `liftPresence()` is the combinator for a single-value validator.
 * In request parameters, a parameter with an empty value (`bio=`) is present and `null`.
+* `at(key)` and `index(i)` of a `ValueValidator` focus one entry of a map or a list and return a `Presence` of the validated value; see [Focusing on one entry](combining-validators.md#focusing-on-one-entry).
 
 ## Default values
 

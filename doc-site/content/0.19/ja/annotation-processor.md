@@ -168,9 +168,16 @@ Arguments4Validator<UserService, String, String, Integer, User> validator = Argu
 
 enum の対象は `ObjectConstraintMeta` を使います。
 
+メタ定数は `ConstraintMeta` を実装し、`ConstraintMeta` にはルートのオブジェクトからプロパティまでのプロパティ名の一覧を返す `names()` があります。`ObjectConstraintMeta` は入れ子のプロパティのメタと `andThen` で合成でき、型付きの `PropertyPath`（`StringPropertyPath`、`IntegerPropertyPath`、...、`ObjectPropertyPath`）を返します。これは対応するメタを受け取る場所ならどこでも使えます。たとえば `ValidatorBuilder` の `constraint(...)` と `nest(...)`、`ValueValidator` の `focus(...)`、プロパティビューの `including`/`excluding` です。[合成したプロパティパス](using-yavi.md#composed-property-paths) を参照してください。
+
+```java
+StringPropertyPath<Order> city = _OrderMeta.ADDRESS.andThen(_AddressMeta.CITY);
+```
+
 ## 0.19 の変更
 
 * `@ConstraintTargets` は型の getter ごとにメタ定数を生成します。
+* `ConstraintMeta` に `names()` が加わり、`ObjectConstraintMeta` は `andThen` でもう 1 つのメタと合成して `PropertyPath` を返します。
 
 ## 0.18 の変更
 

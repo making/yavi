@@ -15,6 +15,17 @@ YAVI (pronounced jɑ-vάɪ) stands for *Yet Another ValIdation*. Since 0.18 it g
 
 The classic `ValidatorBuilder` remains for objects that already exist, but the schema-first API is the recommended starting point.
 
+## What 0.19 adds
+
+YAVI 0.19 adds:
+
+* Composable property paths: `ConstraintMeta` constants compose with `andThen`, and the resulting path is used by constraints, nested validators, `focus` and property views.
+* Composable reversible validators: `Iso` and `andThen(ReversibleValueValidator)`, `compose(Iso)` and `map(Iso)` keep the reverse.
+* Type-dispatched validation: `ValueValidator.switchOn()` validates a typed value by its runtime type, and `ValidatorBuilder.caseOf` adds variant-specific constraints.
+* Partial focus: `at(key)` and `index(i)` validate one entry of a map or a list when it exists and return a `Presence`.
+
+See [New features in 0.19.0](https://github.com/making/yavi/blob/develop/docs/NewFeatures_0.19.0.md) for the details.
+
 ## What 0.18 adds
 
 YAVI 0.18 is compiled for Java 21 and adds a schema-first API:

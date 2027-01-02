@@ -15,6 +15,17 @@ YAVI（発音は jɑ-vάɪ）は *Yet Another ValIdation* の略です。Java �
 
 既存のオブジェクトには従来の `ValidatorBuilder` も利用できますが、スキーマ優先の API が出発点として推奨されます。
 
+## 0.19 で加わったもの
+
+YAVI 0.19 では次が加わりました。
+
+* 合成可能なプロパティパス: `ConstraintMeta` の定数を `andThen` で合成でき、そのパスは制約、ネストしたバリデータ、`focus`、プロパティビューで使われます。
+* 合成可能な可逆バリデータ: `Iso` と、`andThen(ReversibleValueValidator)`、`compose(Iso)`、`map(Iso)` が逆変換を保ちます。
+* 型による検証の振り分け: `ValueValidator.switchOn()` は型付きの値を実行時の型で検証し、`ValidatorBuilder.caseOf` はバリアント固有の制約を追加します。
+* 部分フォーカス: `at(key)` と `index(i)` は存在する場合にだけ Map またはリストの 1 つのエントリを検証し、`Presence` を返します。
+
+詳細は [0.19.0 の新機能](https://github.com/making/yavi/blob/develop/docs/NewFeatures_0.19.0.ja.md) を参照してください。
+
 ## 0.18 で加わったもの
 
 YAVI 0.18 は Java 21 向けにコンパイルされ、スキーマ優先の API を追加します。

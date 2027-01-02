@@ -51,6 +51,19 @@ ValueValidator<String, String> emailValue = emailValidator.map(Email::value);
 
 `andThen(Function)` は 0.18 で削除されました。代わりに `map(Function)` を使います。値を書き戻す方法を知るバリデータは `map(f, g)` で構築します。「[オブジェクトの書き戻し](writing-back.md)」を参照してください。
 
+## プロパティへのフォーカス
+
+`focus(meta)` は別のオブジェクトのプロパティにバリデータを適用します。プロパティは、アノテーションプロセッサが生成した `ConstraintMeta` または合成したプロパティパス（[合成したプロパティパス](using-yavi.md#composed-property-paths) を参照）で選びます。
+
+```java
+StringValidator<String> postcode = Yavi._string(c -> c.notBlank().pattern("[0-9]{3}-[0-9]{4}"));
+ValueValidator<Address, String> validator = postcode.focus(_AddressMeta.POSTCODE);
+```
+
+* パスの値がバリデータで検証されます。違反はパスの下に配置されます（`address.postcode`、パスは `[Property("address"), Property("postcode")]`）。
+* ルートまたは途中の値が `null` の場合は `null` として検証されます。`null` を受け入れるかどうかはバリデータが決めます。
+* `compose` と同様に、`focus` は入力の型を変えるため、`description()` は `ValueDescription.Unknown` になり、`readingWith(...)` は `UnsupportedOperationException` を投げます。
+
 ## コレクションへのリフト
 
 `liftList`、`liftSet`、`liftCollection(factory)`、`liftMap`、`liftOptional` は、コンテナの各要素または値にバリデータを適用します。要素の違反はインデックスまたはキーの下に配置されます。
@@ -101,6 +114,26 @@ validated.prefixed(1); // [1].tag
 ValueValidator<Iterable<? extends Integer>, List<Integer>> ids = Yavi._integer(c -> c.positive())
         .liftList(Pattern.compile(","));
 ```
+
+## 1 つのエントリへのフォーカス
+
+`at(key)` は Map の 1 つの値を、`index(i)` はリストの 1 つの要素を、存在する場合にだけ検証します。これはリフトではなく部分的なフォーカスです。コンテナは変換されず、結果は検証済みの値の `Presence` です。
+
+```java
+StringValidator<String> email = Yavi._string("email", c -> c.notBlank().email());
+ValueValidator<Map<String, ? extends @Nullable String>, Presence<String>> admin = email.at("admin");
+ValueValidator<List<? extends @Nullable String>, Presence<String>> third = email.index(2);
+
+admin.validated(Map.of("admin", "taro@example.com")); // Presence.of("taro@example.com")
+admin.validated(Map.of());                           // Presence.absent()
+third.validate(List.of("a@example.com", "b@example.com", " ")).errors().get(0).name(); // [2].email
+```
+
+* キーの不在、範囲外のインデックス、`null` の Map やリストは、`Presence.absent()` で検証に成功します。
+* 存在するキーまたは要素は検証されます。存在する `null` は、バリデータが `null` を受け入れる場合に `Presence.presentNull()` になります。
+* 違反はキー（`admin.email`、パスは `[Property("admin"), Property("email")]`）またはインデックス（`[2].email`、パスは `[Index(2), Property("email")]`）の下に配置されます。
+* `readingWith(reader)` はツリーモデルのノードをオブジェクトまたは配列として読み取り、同じようにフォーカスします。
+* どちらも可逆ではありません。フォーカスはコンテナ全体を再構築できないためです。
 
 ## 対象より先にソースを検証する
 

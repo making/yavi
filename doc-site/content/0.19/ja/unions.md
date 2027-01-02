@@ -57,6 +57,22 @@ DiscriminatedUnionValidator.Reversible<Shape> reversible =
 reversible.toMap(new Circle(1.5)); // {type=circle, radius=1.5}
 ```
 
+## 型スイッチ
+
+判別子のキーは型なしの入力で代替案を選びます。値が既に型付きで、実行時の型がバリデータを選ぶ場合、たとえば sealed インタフェースの実装の場合は、`ValueValidator.switchOn()` を使います。
+
+```java
+ValueValidator<Payment, Payment> validator = ValueValidator.<Payment>switchOn()
+        .caseOf(Card.class, cardValidator)
+        .caseOf(Transfer.class, transferValidator);
+```
+
+* 入力がインスタンスである最初のケースが適用されます。そのケースだけが値を検証し、検証済みの値はそのまま返されます。
+* `null` の入力は `object.notNull` で報告されます。どのケースにも一致しない入力は `object.oneOf` で報告され、その引数にはケース型の単純名が順にリストされます。
+* `caseOf(Class, Validator)` は、ケースの型に対して `ValidatorBuilder` で構築したバリデータを受け取ります。
+* スイッチは型付きの値を検証するため、`readingWith(...)` と `untyped()` は `UnsupportedOperationException` を投げます。判別子で選択される型なしの入力には `DiscriminatedUnionValidator` を、判別子のない代替案には `anyOf` を使ってください。
+* `ValidatorBuilder.caseOf` は型付きオブジェクトのバリデータにバリアント固有の制約を追加します。[オブジェクトの検証](using-yavi.md#conditional-constraints) を参照してください。
+
 ## 違反の報告
 
 `anyOf` のどの代替案も一致しない場合、結果はキー `object.anyOf` の一つの違反です。その違反は `ConstraintViolation.NoAlternativeMatched` で、`alternatives()` は代替案ごとに一つの `ConstraintViolations` を、試した順に返します。

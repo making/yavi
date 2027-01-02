@@ -1,6 +1,6 @@
 # Value Objects and Transforms
 
-A validated value can be turned into a domain type before it reaches the object. This page covers `map`, reversible mapping, `preprocess` and `compose`, and the reuse of a named validator.
+A validated value can be turned into a domain type before it reaches the object. This page covers `map`, reversible mapping and its composition, `preprocess` and `compose`, and the reuse of a named validator.
 
 ## Mapping a property to a value object
 
@@ -36,6 +36,36 @@ ReversibleValueValidator<String, Email> emailValidator =
 
 The type tells whether a validator knows its reverse. `map(f)` is a `ValueValidator`, and `map(f, g)` is a `ReversibleValueValidator`, which a reversible schema takes and a plain schema also accepts. See [Writing an Object Back](writing-back.md) for `toMap`, `reverse` and views.
 
+## Composing reversible validators
+
+A reversible validator keeps its reverse when it is composed with another reversible validator with `andThen`. The reverse goes back through the second validator and then the first. With a plain `ValueValidator`, `andThen` returns a plain `ValueValidator`.
+
+```java
+ReversibleValueValidator<String, Email> nonBlank = Yavi._string("email", c -> c.trim().notBlank().email())
+        .map(Email::new, Email::value)
+        .andThen(Yavi._object(Email.class)
+                .constraintOnTarget(email -> !email.value().isBlank(), "email",
+                        ViolationMessage.of("email", "\"{0}\" must not be blank")));
+```
+
+An `Iso` (in `am.ik.yavi.fn`) states a bidirectional conversion once. `map(Iso)` maps the produced value, `compose(Iso)` converts the input, and `Iso` composes with `andThen` and reverses with `reverse()`:
+
+```java
+Iso<String, Email> emailIso = Iso.of(Email::new, Email::value);
+
+ReversibleValueValidator<String, Email> emailValidator =
+        Yavi._string("email", c -> c.trim().notBlank().email()).map(emailIso);
+ReversibleValueValidator<Email, String> emailText =
+        Yavi._string("email", c -> c.trim().notBlank().email()).compose(emailIso.reverse());
+
+emailText.reverse("taro@example.com"); // Email[value=taro@example.com]
+```
+
+* `map(Iso)` is `map(f, g)` with the two directions of an `Iso`.
+* `compose(Iso)` changes the input type, so its description is unknown and `readingWith(...)` is unsupported, as for `compose(f)`.
+* A composed reversible validator is accepted by `Yavi.reversibleSchema()` and writes the value back.
+* There is no reversible `anyOf`: a value does not tell which alternative produced it.
+
 ## Preprocessing
 
 `preprocess(f)` transforms an input of the same type before the constraints. The constraints and the produced value see the transformed value, and `null` is not transformed:
@@ -56,7 +86,7 @@ ValueValidator<byte[], String> tokenValidator = Yavi._string("token", c -> c.not
         .compose(bytes -> Base64.getEncoder().encodeToString(bytes));
 ```
 
-The input type of a composed validator is unknown, so its description is unknown too. Give it with `untyped(type)` when it is used where the input type is required, such as the root of a document or an alternative of `anyOf`.
+The input type of a composed validator is unknown, so its description is unknown too. Give it with `untyped(type)` when it is used where the input type is required, such as the root of a document or an alternative of `anyOf`. For `compose` with a bidirectional conversion, see [Composing reversible validators](#composing-reversible-validators).
 
 ## Domain primitives
 

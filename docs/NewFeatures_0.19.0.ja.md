@@ -1,0 +1,186 @@
+# 0.19.0 の新機能
+
+[English](NewFeatures_0.19.0.md)
+
+YAVI 0.19.0 では、`ConstraintMeta` に対する合成可能で型付きの読み取り専用プロパティパス、
+合成可能な可逆バリデータ、型による検証の振り分け、Map とリストへの部分フォーカスが
+加わりました。
+
+* [合成可能なプロパティパス](#合成可能なプロパティパス)
+* [合成可能な可逆バリデータ](#合成可能な可逆バリデータ)
+* [型による検証の振り分け](#型による検証の振り分け)
+* [Map とリストへの部分フォーカス](#map-とリストへの部分フォーカス)
+
+## 合成可能なプロパティパス
+
+`ConstraintMeta` に `names()` が加わりました。ルートのオブジェクトからプロパティまでの
+プロパティ名の一覧です。`ObjectConstraintMeta` は `andThen` でもう 1 つのメタと合成でき、
+`PropertyPath` を返します。対応する `XxxConstraintMeta` を受け取る場所ならどこでも使える
+型付きのパスです。生成されるメタクラスは変更なく動作します。
+
+```java
+StringPropertyPath<Address> countryName = _AddressMeta.COUNTRY.andThen(_Address_CountryMeta.NAME);
+countryName.name();  // "country.name"
+countryName.names(); // [country, name]
+```
+
+`ValidatorBuilder` はこのパスの名前を使います。フラットな名前はビルダーの
+`messageKeySeparator` で連結され、メッセージ引数 `{0}` として渡されます。違反の構造化パスは
+名前ごとに 1 つの `PathSegment.Property` を持ち、JSON Pointer は `/country/name` になります。
+ルートまたは途中の値が `null` の場合は `null` として検証されます。
+
+```java
+Validator<Address> validator = ValidatorBuilder.<Address>of()
+        .constraint(_AddressMeta.COUNTRY.andThen(_Address_CountryMeta.NAME), c -> c.notBlank())
+        .build();
+// a violation: name "country.name", path [Property("country"), Property("name")]
+```
+
+`nest(composedPath, validator)` と `nestIfPresent(composedPath, validator)` は、ネストした
+違反の前に合成したパスを付けます。`ValueValidator.focus(meta)` はメタまたは合成したパスが
+指すプロパティに値のバリデータを適用し、違反をそのパスの下に配置します。
+
+```java
+StringValidator<String> postcode = Yavi._string(c -> c.notBlank().pattern("[0-9]{3}-[0-9]{4}"));
+ValueValidator<User, String> validator = postcode.focus(_UserMeta.EMAIL);
+```
+
+`PropertyView`、`ObjectInputValidator.Reversible`、`DiscriminatedUnionValidator.Reversible`
+の `including` と `excluding` は、制約メタまたは合成したパスを受け取り、それが指すプロパティを
+書いたり除外したりします。
+
+スキーマのプロパティは入力の Map のフラットなキーです。そのため `Yavi.schema()` と
+`Yavi.reversibleSchema()` の `_property` は、合成したパスを `IllegalArgumentException` で
+拒否します。入力を `_object(...)` でネストし、そのバリデータの中でネストしたプロパティを
+検証してください。
+
+* `focus` は入力の型を変えるため、`description()` は `ValueDescription.Unknown` になり、
+  `readingWith(...)` は `compose(Function)` と同じく `UnsupportedOperationException` を
+  投げます。
+* `ConstraintMeta.names()` の既定値は `[name()]` なので、既存の実装はそのまま動作します。
+
+## 合成可能な可逆バリデータ
+
+`ReversibleValueValidator` は逆変換を保ったまま合成できます。`andThen` はもう 1 つの
+`ReversibleValueValidator` を取り、2 つ目のバリデータ、次に 1 つ目のバリデータの順に逆へ
+たどります。通常の `ValueValidator` を渡した場合は、これまでどおり継承された `andThen` が
+選ばれ、通常の `ValueValidator` を返します。`compose(Iso)` は双方向の変換で入力の型を変え、
+`map(Iso)` は生成される値を変換します。新しい `am.ik.yavi.fn.Iso` 型で変換を一度だけ記述し、
+`andThen` で合成し、`reverse()` で逆方向にできます。
+
+```java
+record Email(String value) {}
+Iso<String, Email> emailIso = Iso.of(Email::new, Email::value);
+
+ReversibleValueValidator<String, Email> emailValidator = Yavi._string("email", c -> c.trim().notBlank().email())
+        .map(emailIso);
+ReversibleValueValidator<Email, String> emailText = Yavi._string("email", c -> c.trim().notBlank().email())
+        .compose(emailIso.reverse());
+emailText.reverse("taro@example.com"); // Email[value=taro@example.com]
+
+// chain a second reversible validator
+ReversibleValueValidator<String, Email> chained = emailValidator
+        .andThen(Yavi._object(Email.class).constraintOnTarget(email -> !email.value().isBlank(), "email",
+                ViolationMessage.of("email", "\"{0}\" must not be blank")));
+
+// the composed validator is accepted where a reversible validator is required
+record Contact(Email email) {}
+ObjectInputValidator.Reversible<Contact> contactValidator = Yavi.reversibleSchema()
+        ._string(chained)
+        .fromMapReversible(Contact::new, Contact::email);
+contactValidator.toMap(new Contact(new Email("taro@example.com"))); // {email=taro@example.com}
+```
+
+* `compose(Iso)` は入力の型を変えるため、`description()` は `ValueDescription.Unknown` になり、
+  `readingWith(...)` は `compose(Function)` と同じく `UnsupportedOperationException` を
+  投げます。
+* 可逆な `anyOf` はありません。値はどの代替が生成したかを示さないためです。
+* ほかの組み合わせ（`named`、`prefixed`、`describedAs`、`preprocess`、`formattingWith`、
+  `constraintOnTarget`、`optional`、`nullable`、`defaultValue`、`recover`、`recoverWith`、
+  `lift*` メソッド、`lazy`、`recursive`）は、合成したバリデータの逆変換を保ちます。
+
+## 型による検証の振り分け
+
+実行時の型が複数のサブタイプのいずれかであるような型付きの値、たとえば Java の
+`sealed interface` の実装は、型スイッチで検証します。`ValueValidator.switchOn()` は不変な
+`TypeSwitchValidator` を返します。入力がインスタンスである最初のケースを適用し、検証済みの
+値をそのまま返します。
+
+```java
+sealed interface Payment permits Card, Transfer {}
+record Card(String number) implements Payment {}
+record Transfer(String accountNumber) implements Payment {}
+
+ValueValidator<Payment, Payment> validator = ValueValidator.<Payment>switchOn()
+        .caseOf(Card.class, cardValidator)
+        .caseOf(Transfer.class, transferValidator);
+```
+
+`null` の入力は `object.notNull` で報告され、どのケースにも一致しない入力は `object.oneOf`
+で報告されます。その引数にはケース型の単純名が順にリストされます。選ばれたケースは違反、
+名前、パス、代替をそのまま保持します。スイッチは入力を、ケースの記述の
+`ValueDescription.AnyOf` を包んだ `ValueDescription.NotNull` として記述します。可逆ではありません。
+
+`ValidatorBuilder.caseOf` は、対象オブジェクト自体の 1 つのバリアントに対する制約を追加します。
+検証時に、対象がその型のインスタンスである場合にだけ適用され、違反はバリデータが
+フェイルファストでない限りほかの制約とともに蓄積されます。
+
+```java
+Validator<Payment> validator = ValidatorBuilder.<Payment>of()
+        .caseOf(Card.class, b -> b._string(Card::number, "number", c -> c.notBlank().pattern("[0-9]{16}")))
+        .caseOf(Transfer.class, b -> b._string(Transfer::accountNumber, "accountNumber", c -> c.notBlank()))
+        .build();
+```
+
+* `TypeSwitchValidator` は型付きの値を受け取るため、`readingWith(...)` と `untyped()` は
+  `UnsupportedOperationException` を投げます。判別子で選択される型なしの入力には
+  `DiscriminatedUnionValidator` を使ってください。
+* 標準の組み合わせ（`named`、`prefixed`、`andThen`、`map`、`optional`、`nullable`、
+  `lift*` メソッド、...）はスイッチにも使えます。
+
+## Map とリストへの部分フォーカス
+
+`at(key)` は Map の 1 つの値に、`index(index)` はリストの 1 つの要素に、省略可能な
+（部分的な）フォーカスとして焦点を当てます。フォーカスされた値は存在する場合にだけ検証され、
+存在しない場合はバリデータが `Presence.absent()` で成功します。`Presence` はエントリまたは
+要素の不在と、存在する `null` を区別し、違反はキーまたはインデックスの下に配置されます。
+
+```java
+StringValidator<String> email = Yavi._string("email", c -> c.notBlank().email());
+ValueValidator<Map<String, ? extends @Nullable String>, Presence<String>> admin = email.at("admin");
+ValueValidator<List<? extends @Nullable String>, Presence<String>> third = email.index(2);
+
+admin.validated(Map.of("admin", "taro@example.com")); // Presence.of("taro@example.com")
+admin.validated(Map.of()); // Presence.absent()
+admin.validate(Map.of("admin", " ")).errors().get(0).name(); // "admin.email"
+admin.validate(Map.of("admin", " ")).errors().get(0).path(); // [Property("admin"), Property("email")]
+
+third.validated(List.of("a@example.com", "b@example.com", "c@example.com")); // Presence.of("c@example.com")
+third.validated(List.of("a@example.com")); // Presence.absent()
+third.validate(List.of("a@example.com", "b@example.com", " ")).errors().get(0).name(); // "[2].email"
+third.validate(List.of("a@example.com", "b@example.com", " ")).errors().get(0).path(); // [Index(2), Property("email")]
+```
+
+`readingWith(...)`（または `untyped()`）で読み取った型なしのオブジェクトノードや配列も同じ
+ようにフォーカスされます。`readingWith(...)` はオブジェクトでも配列でもないノードを
+`object.type` で報告します。
+
+```java
+ValueValidator<Object, Presence<String>> untyped = Yavi._string("email", c -> c.notBlank().email())
+        .index(2)
+        .untyped();
+untyped.validated(List.of("a@example.com", "b@example.com", "c@example.com")); // Presence.of("c@example.com")
+untyped.validated(List.of("a@example.com")); // Presence.absent()
+untyped.validate(List.of("a@example.com", "b@example.com", " ")).errors().get(0).name(); // "[2].email"
+```
+
+* `at` は違反の前にキーを付け（`admin.email`、パスは
+  `[Property("admin"), Property("email")]`）、`index` はインデックスを付けます
+  （`[2].email`、パスは `[Index(2), Property("email")]`）。
+* `null` の Map やリストは空として扱われ、`Presence.absent()` で成功します。
+  存在する `null` は `null` として検証され、バリデータが `null` を受け入れる場合
+  （`nullable()`）は `Presence.presentNull()` として受け入れられます。
+* `at` の記述はフォーカスされたプロパティだけを持つ省略可能なオブジェクトで、`index` の
+  記述は要素が記述されていない配列です。
+* どちらも可逆性は保ちません。フォーカスはコンテナ全体を再構築できないためです。
+* `named`、`prefixed`、`formattingWith`、`preprocess` などの組み合わせは、どちらにも使えます。

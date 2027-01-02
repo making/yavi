@@ -44,6 +44,25 @@ Validator<Order> validator = ValidatorBuilder.<Order>of()
         .build();
 ```
 
+## 合成したプロパティパス
+
+アノテーションプロセッサ（`@ConstraintTarget` または `@ConstraintTargets`）が生成したメタ定数は、`andThen` で入れ子のオブジェクトをまたいで合成できます。合成した値は `PropertyPath`（`StringPropertyPath`、`IntegerPropertyPath`、...、`ObjectPropertyPath`）で、対応するメタを受け取る場所ならどこでも使えます。
+
+```java
+StringPropertyPath<Order> city = _OrderMeta.ADDRESS.andThen(_AddressMeta.CITY);
+
+Validator<Order> validator = ValidatorBuilder.<Order>of()
+        .constraint(city, c -> c.notBlank())
+        .nest(_OrderMeta.ADDRESS.andThen(_AddressMeta.COUNTRY), countryValidator)
+        .build();
+```
+
+* 合成したパスへの制約は、プロパティ名をメッセージキー区切り文字で連結した名前（`address.city`、`/` 区切りなら `address/city`）と、名前ごとに 1 つの `PathSegment.Property` を持つ構造化パス（`[Property("address"), Property("city")]`、ポインタは `/address/city`）で報告します。
+* ルートまたは途中の値が `null` の場合は `null` として検証されるため、`null` を拒否する制約でない限りスキップされます。
+* `nest` と `nestIfPresent` は、ネストしたバリデータの違反の前に合成したパスを付けます。
+* `ValueValidator.focus(meta)` はメタまたは合成したパスが指すプロパティに値バリデータを適用します（[プロパティへのフォーカス](combining-validators.md#focusing-on-a-property) を参照）。プロパティビューの `including` と `excluding` も同様に受け取ります（[オブジェクトの書き戻し](writing-back.md#views) を参照）。
+* スキーマのプロパティはフラットなキーです。`_property` は 1 つのプロパティのメタを取り、合成したパスは拒否されます。親オブジェクトを `_object` で定義し、そのバリデータの中でプロパティを検証してください。
+
 ## コレクション、Map、配列の要素
 
 `forEach` はコレクション、Map の値、配列の各要素にバリデータを適用します。要素の名前は違反名のインデックスになります (`histories[0].revision`)。
@@ -142,6 +161,17 @@ Validator<User> validator = ValidatorBuilder.<User>of()
                 b -> b._string(User::taxId, "taxId", c -> c.notBlank()))
         .build();
 ```
+
+対象オブジェクトの 1 つのサブタイプに対して、`caseOf(type, validator)` または `caseOf(type, b -> ...)` は、sealed インタフェースのサブタイプのように、対象が `type` のインスタンスである場合にだけバリデータを適用します。
+
+```java
+Validator<Payment> validator = ValidatorBuilder.<Payment>of()
+        .caseOf(Card.class, b -> b._string(Card::number, "number", c -> c.notBlank().pattern("[0-9]{16}")))
+        .caseOf(Transfer.class, transferValidator)
+        .build();
+```
+
+型のチェックは検証時に評価されます。バリアントの違反はほかの制約とともに蓄積され、フェイルファストモードも同様に適用されます。
 
 ## 制約グループ
 

@@ -104,6 +104,7 @@ profile.setBio(patch.bio().orElse(profile.getBio())); // null if the key is null
 * `presence()` は、キーから読み取らない `_embedded` や `_rest` のプロパティには使えません。`optional()` の後にも使えません。`Optional` が `Presence` で包まれてしまうためです。
 * `apply(f)` では引数自体が `Presence` です。単一値のバリデータでは `liftPresence()` が組み合わせです。
 * リクエストパラメータでは、値が空のパラメータ（`bio=`）は存在し、`null` です。
+* `ValueValidator` の `at(key)` と `index(i)` は Map またはリストの 1 つのエントリにフォーカスし、検証済みの値の `Presence` を返します。「[1 つのエントリへのフォーカス](combining-validators.md#focusing-on-one-entry)」を参照してください。
 
 ## 既定値
 

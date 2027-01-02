@@ -1,5 +1,7 @@
 # New features in 0.19.0
 
+[日本語](NewFeatures_0.19.0.ja.md)
+
 YAVI 0.19.0 adds composable, typed, read-only property paths to `ConstraintMeta`,
 composable reversible validators, type-dispatched validation and partial focus into maps
 and lists.

@@ -57,6 +57,22 @@ DiscriminatedUnionValidator.Reversible<Shape> reversible =
 reversible.toMap(new Circle(1.5)); // {type=circle, radius=1.5}
 ```
 
+## Type switches
+
+A discriminator key selects an alternative in untyped input. When the value is already typed and its runtime type selects the validator, such as an implementation of a sealed interface, use `ValueValidator.switchOn()`:
+
+```java
+ValueValidator<Payment, Payment> validator = ValueValidator.<Payment>switchOn()
+        .caseOf(Card.class, cardValidator)
+        .caseOf(Transfer.class, transferValidator);
+```
+
+* The first case whose type the input is an instance of is applied; only that case validates the value, and the validated value is returned unchanged.
+* A `null` input is reported with `object.notNull`; an input that matches no case is reported with `object.oneOf`, whose argument lists the simple names of the case types in order.
+* `caseOf(Class, Validator)` accepts a validator built with `ValidatorBuilder` for the case type.
+* A switch validates a typed value, so `readingWith(...)` and `untyped()` throw `UnsupportedOperationException`. For an untyped input selected by a discriminator, use `DiscriminatedUnionValidator`; for alternatives without a discriminator, use `anyOf`.
+* `ValidatorBuilder.caseOf` adds variant-specific constraints to a validator of a typed object; see [Object Validation](using-yavi.md#conditional-constraints).
+
 ## Reporting violations
 
 When no alternative of `anyOf` matches, the result is one violation with the key `object.anyOf`. The violation is a `ConstraintViolation.NoAlternativeMatched`, and its `alternatives()` returns one `ConstraintViolations` per alternative, in the order the alternatives were tried:

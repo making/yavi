@@ -58,6 +58,7 @@ round trip valid: true
 
 * `fromMapReversible(f, accessor1, ..., accessorN)` は `fromMap(f)` に引数ごとのアクセサを加えたもので、オブジェクトからその引数の検証済みの値を返します。
 * `map(f, g)` は `map(f)` に、マップされた値から入力へ戻る関数を加えたものです。`ReversibleValueValidator` を返し、その `reverse(x)` は `x` の読み取り元の入力です。
+* `ReversibleValueValidator` の `andThen(ReversibleValueValidator)`、`compose(Iso)`、`map(Iso)` は逆変換を保ちます。`Iso` は双方向の変換を一度だけ記述します。「[可逆バリデータの合成](value-objects.md#composing-reversible-validators)」を参照してください。
 * `flatFromMapReversible` と `flatOfReversible` は `flatFromMap` と `of` の対応物です。
 * `ReversibleValueValidator.recursive(self -> ...)` は、自身を含む構造のための `recursive` です。
 * `Yavi.reversibleDynamicSchema()` は検証済みの値の Map を書き戻します。
@@ -112,6 +113,7 @@ LISTED.toMap(user);  // {id=1, name=Taro}
 * ビューは書き込み専用です。バリデータでも `ReversibleValueValidator` でもないため、往復が必要な箇所では拒否されます。
 * ビューは自身の `including` と `excluding` で狭められます。
 * `renaming(function)` はすべての深さでプロパティを別のキーに書き、`renaming(path, key)` は 1 つのプロパティを改名します。変わるのはキーだけです。改名されたビューはレスポンス用であり、読み戻されたり JSON Schema に記述されたりしません。
+* `including` と `excluding` は文字列の代わりに `ConstraintMeta` 定数や合成したプロパティパスも取ります。名前は `.` で連結されて同じパスになり、同じ検査が適用されます。
 
 ## withheld のプロパティ
 
