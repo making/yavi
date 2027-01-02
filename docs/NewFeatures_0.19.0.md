@@ -1,8 +1,10 @@
 # New features in 0.19.0
 
-YAVI 0.19.0 adds composable, typed, read-only property paths to `ConstraintMeta`.
+YAVI 0.19.0 adds composable, typed, read-only property paths to `ConstraintMeta` and
+composable reversible validators.
 
 * [Composable property paths](#composable-property-paths)
+* [Composable reversible validators](#composable-reversible-validators)
 
 ## Composable property paths
 
@@ -51,3 +53,44 @@ the input with `_object(...)` and validate the nested property in its validator.
   `readingWith(...)` throws `UnsupportedOperationException`, as `compose(Function)` does.
 * `ConstraintMeta.names()` defaults to `[name()]`, so existing implementations keep
   working.
+
+## Composable reversible validators
+
+`ReversibleValueValidator` composes while keeping its reverse. `andThen` takes another
+`ReversibleValueValidator` and goes back through the second validator and then the first;
+a plain `ValueValidator` still selects the inherited `andThen` and returns a plain
+`ValueValidator`. `compose(Iso)` changes the input type through a bidirectional
+conversion and `map(Iso)` converts the produced value: the new `am.ik.yavi.fn.Iso` type
+states a conversion once, composes with `andThen` and reverses with `reverse()`.
+
+```java
+record Email(String value) {}
+Iso<String, Email> emailIso = Iso.of(Email::new, Email::value);
+
+ReversibleValueValidator<String, Email> emailValidator = Yavi._string("email", c -> c.trim().notBlank().email())
+        .map(emailIso);
+ReversibleValueValidator<Email, String> emailText = Yavi._string("email", c -> c.trim().notBlank().email())
+        .compose(emailIso.reverse());
+emailText.reverse("taro@example.com"); // Email[value=taro@example.com]
+
+// chain a second reversible validator
+ReversibleValueValidator<String, Email> chained = emailValidator
+        .andThen(Yavi._object(Email.class).constraintOnTarget(email -> !email.value().isBlank(), "email",
+                ViolationMessage.of("email", "\"{0}\" must not be blank")));
+
+// the composed validator is accepted where a reversible validator is required
+record Contact(Email email) {}
+ObjectInputValidator.Reversible<Contact> contactValidator = Yavi.reversibleSchema()
+        ._string(chained)
+        .fromMapReversible(Contact::new, Contact::email);
+contactValidator.toMap(new Contact(new Email("taro@example.com"))); // {email=taro@example.com}
+```
+
+* `compose(Iso)` changes the input type, so its `description()` is
+  `ValueDescription.Unknown` and `readingWith(...)` throws
+  `UnsupportedOperationException`, as `compose(Function)` does.
+* There is no reversible `anyOf`: a value does not tell which alternative produced it.
+* The other combinators (`named`, `prefixed`, `describedAs`, `preprocess`,
+  `formattingWith`, `constraintOnTarget`, `optional`, `nullable`, `defaultValue`,
+  `recover`, `recoverWith`, the `lift*` methods, `lazy` and `recursive`) keep the reverse
+  of a composed validator.

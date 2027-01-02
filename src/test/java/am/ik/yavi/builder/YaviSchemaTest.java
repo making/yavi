@@ -589,6 +589,9 @@ class YaviSchemaTest {
 						+ "x -> java.util.List.of(), x -> null, x -> Map.of())",
 				"Yavi.<Object>reversibleDynamicSchema().property(\"x\", Yavi._string().recover(\"\")).required()"
 						+ ".rest(Yavi._integer()).build()",
+				// a reversible validator chained with a reversible validator is
+				// reversible
+				"r._string(Yavi._string(\"x\").andThen(Yavi._string()))",
 				// a property is withheld directly after it is added, a list after it is
 				// told to be read from text
 				"s._string(\"x\").withheld().label(\"X\").nullable().presence()",
@@ -687,7 +690,7 @@ class YaviSchemaTest {
 				// a property that does not know its reverse is not written back
 				"s._string(\"x\").fromMapReversible(x -> x, x -> x)",
 				"r._string(Yavi._string(\"x\").map(String::length))",
-				"r._string(Yavi._string(\"x\").andThen(Yavi._string()))",
+				"r._string(Yavi._string(\"x\").andThen(Yavi._string().map(String::length)))",
 				"r._string((value, locale, context) -> Validated.successWith(value))",
 				"r._integer(Yavi._integer(\"x\").map(String::valueOf).nullable())",
 				"r._object(\"x\", s._string(\"y\").fromMap(y -> y))",

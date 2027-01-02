@@ -18,7 +18,8 @@
  * {@link am.ik.yavi.fn.Function1} to {@link am.ik.yavi.fn.Function16} are functional
  * interfaces for that arity, and {@link am.ik.yavi.fn.Functions#curry} converts them into
  * curried form so that a validation can be applied step by step.
- * {@link am.ik.yavi.fn.Pair} is a simple immutable pair type.
+ * {@link am.ik.yavi.fn.Pair} is a simple immutable pair type, and
+ * {@link am.ik.yavi.fn.Iso} is a bidirectional conversion that composes and reverses.
  *
  * <p>
  * Application code normally uses the specialized counterparts in {@code am.ik.yavi.core}
