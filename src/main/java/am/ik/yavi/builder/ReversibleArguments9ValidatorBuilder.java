@@ -1970,10 +1970,15 @@ public sealed class ReversibleArguments9ValidatorBuilder<A1, A2, A3, A4, A5, A6,
 	 * content is checked by the {@linkplain ValueValidator#untyped() untyped} counterpart
 	 * of its validator, so a nested object is added with another
 	 * {@code ObjectInputValidator}.
+	 *
+	 * <p>
+	 * The returned validator also gives the validator of typed arguments of the same
+	 * schema with {@link ObjectInputValidator.WithArguments#toArgumentsValidator()},
+	 * which is what {@link #apply} builds with the same function.
 	 * @param <X> type of the result
 	 * @param f function that creates the result from the validated values
 	 * @return a new object input validator, which ignores unknown keys unless it is told
-	 * to reject them
+	 * to reject them and gives the validator of typed arguments
 	 * @throws IllegalStateException if an argument has no name, or if it is added with a
 	 * value validator that does not know its input type
 	 * @throws IllegalArgumentException if two arguments define a property of the same
@@ -1981,14 +1986,16 @@ public sealed class ReversibleArguments9ValidatorBuilder<A1, A2, A3, A4, A5, A6,
 	 * @since 0.18.0
 	 */
 	@SuppressWarnings("unchecked")
-	public <X extends @Nullable Object> ObjectInputValidator.IgnoringUnknown<X> fromMap(
+	public <X extends @Nullable Object> ObjectInputValidator.WithArguments<Arguments9Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, X>, X> fromMap(
 			Function9<? super R1, ? super R2, ? super R3, ? super R4, ? super R5, ? super R6, ? super R7, ? super R8, ? super R9, ? extends X> f) {
-		return ObjectInputValidator.of(
-				List.of(this.d1.part(1), this.d2.part(2), this.d3.part(3), this.d4.part(4), this.d5.part(5),
-						this.d6.part(6), this.d7.part(7), this.d8.part(8), this.d9.part(9)),
-				values -> f.apply((R1) values.get(0), (R2) values.get(1), (R3) values.get(2), (R4) values.get(3),
-						(R5) values.get(4), (R6) values.get(5), (R7) values.get(6), (R8) values.get(7),
-						(R9) values.get(8)));
+		return ObjectInputValidator.WithArguments.of(
+				ObjectInputValidator.of(
+						List.of(this.d1.part(1), this.d2.part(2), this.d3.part(3), this.d4.part(4), this.d5.part(5),
+								this.d6.part(6), this.d7.part(7), this.d8.part(8), this.d9.part(9)),
+						values -> f.apply((R1) values.get(0), (R2) values.get(1), (R3) values.get(2),
+								(R4) values.get(3), (R5) values.get(4), (R6) values.get(5), (R7) values.get(6),
+								(R8) values.get(7), (R9) values.get(8))),
+				this.apply(f), (validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 	}
 
 	/**
@@ -2007,23 +2014,30 @@ public sealed class ReversibleArguments9ValidatorBuilder<A1, A2, A3, A4, A5, A6,
 	 * {@code flatFromMap(f).readingWith(reader)}. The function is not given the locale of
 	 * the validation, so its violations are reported with that locale, whichever locale
 	 * they were created with.
+	 *
+	 * <p>
+	 * The returned validator also gives the validator of typed arguments of the same
+	 * schema with {@link ObjectInputValidator.WithArguments#toArgumentsValidator()},
+	 * which is what {@link #flatApply} builds with the same function.
 	 * @param <X> type of the result
 	 * @param f function that creates the result from the validated values or reports
 	 * violations
-	 * @return a new object input validator
+	 * @return a new object input validator that gives the validator of typed arguments
 	 * @throws IllegalStateException as {@link #fromMap} does
 	 * @throws IllegalArgumentException as {@link #fromMap} does
 	 * @since 0.18.0
 	 */
 	@SuppressWarnings("unchecked")
-	public <X extends @Nullable Object> ObjectInputValidator.IgnoringUnknown<X> flatFromMap(
+	public <X extends @Nullable Object> ObjectInputValidator.WithArguments<Arguments9Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, X>, X> flatFromMap(
 			Function9<? super R1, ? super R2, ? super R3, ? super R4, ? super R5, ? super R6, ? super R7, ? super R8, ? super R9, ? extends Validated<? extends X>> f) {
-		return ObjectInputValidator.flatOf(
-				List.of(this.d1.part(1), this.d2.part(2), this.d3.part(3), this.d4.part(4), this.d5.part(5),
-						this.d6.part(6), this.d7.part(7), this.d8.part(8), this.d9.part(9)),
-				values -> f.apply((R1) values.get(0), (R2) values.get(1), (R3) values.get(2), (R4) values.get(3),
-						(R5) values.get(4), (R6) values.get(5), (R7) values.get(6), (R8) values.get(7),
-						(R9) values.get(8)));
+		return ObjectInputValidator.WithArguments.of(
+				ObjectInputValidator.flatOf(
+						List.of(this.d1.part(1), this.d2.part(2), this.d3.part(3), this.d4.part(4), this.d5.part(5),
+								this.d6.part(6), this.d7.part(7), this.d8.part(8), this.d9.part(9)),
+						values -> f.apply((R1) values.get(0), (R2) values.get(1), (R3) values.get(2),
+								(R4) values.get(3), (R5) values.get(4), (R6) values.get(5), (R7) values.get(6),
+								(R8) values.get(7), (R9) values.get(8))),
+				this.flatApply(f), (validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 	}
 
 	/**
@@ -2072,6 +2086,12 @@ public sealed class ReversibleArguments9ValidatorBuilder<A1, A2, A3, A4, A5, A6,
 	 * Every argument of this builder can be written back, because only an argument of
 	 * constraints or of a {@link ReversibleValueValidator} can be added to it. What is
 	 * written for an argument is stated in {@link ObjectInputValidator.Reversible}.
+	 *
+	 * <p>
+	 * The returned validator also gives the validator of typed arguments of the same
+	 * schema with
+	 * {@link ObjectInputValidator.Reversible.WithArguments#toArgumentsValidator()}, which
+	 * is what {@link #apply} builds with the same function.
 	 * @param <X> type of the result
 	 * @param f function that creates the result from the validated values
 	 * @param accessor1 returns the validated value of the argument at position 1 from the
@@ -2092,32 +2112,41 @@ public sealed class ReversibleArguments9ValidatorBuilder<A1, A2, A3, A4, A5, A6,
 	 * result
 	 * @param accessor9 returns the validated value of the argument at position 9 from the
 	 * result
-	 * @return a new object input validator that also writes the result back
+	 * @return a new object input validator that also writes the result back and gives the
+	 * validator of typed arguments
 	 * @throws IllegalStateException as {@link #fromMap} does
 	 * @throws IllegalArgumentException as {@link #fromMap} does
 	 * @since 0.18.0
 	 */
 	@SuppressWarnings("unchecked")
-	public <X> ObjectInputValidator.Reversible.IgnoringUnknown<X> fromMapReversible(
+	public <X> ObjectInputValidator.Reversible.WithArguments<Arguments9Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, X>, X> fromMapReversible(
 			Function9<? super R1, ? super R2, ? super R3, ? super R4, ? super R5, ? super R6, ? super R7, ? super R8, ? super R9, ? extends X> f,
 			Function<? super X, ? extends R1> accessor1, Function<? super X, ? extends R2> accessor2,
 			Function<? super X, ? extends R3> accessor3, Function<? super X, ? extends R4> accessor4,
 			Function<? super X, ? extends R5> accessor5, Function<? super X, ? extends R6> accessor6,
 			Function<? super X, ? extends R7> accessor7, Function<? super X, ? extends R8> accessor8,
 			Function<? super X, ? extends R9> accessor9) {
-		return ObjectInputValidator.ofReversible(
-				List.of(this.d1.part(1, accessor1), this.d2.part(2, accessor2), this.d3.part(3, accessor3),
-						this.d4.part(4, accessor4), this.d5.part(5, accessor5), this.d6.part(6, accessor6),
-						this.d7.part(7, accessor7), this.d8.part(8, accessor8), this.d9.part(9, accessor9)),
-				values -> f.apply((R1) values.get(0), (R2) values.get(1), (R3) values.get(2), (R4) values.get(3),
-						(R5) values.get(4), (R6) values.get(5), (R7) values.get(6), (R8) values.get(7),
-						(R9) values.get(8)));
+		return ObjectInputValidator.Reversible.WithArguments.of(
+				ObjectInputValidator.ofReversible(
+						List.of(this.d1.part(1, accessor1), this.d2.part(2, accessor2), this.d3.part(3, accessor3),
+								this.d4.part(4, accessor4), this.d5.part(5, accessor5), this.d6.part(6, accessor6),
+								this.d7.part(7, accessor7), this.d8.part(8, accessor8), this.d9.part(9, accessor9)),
+						values -> f.apply((R1) values.get(0), (R2) values.get(1), (R3) values.get(2),
+								(R4) values.get(3), (R5) values.get(4), (R6) values.get(5), (R7) values.get(6),
+								(R8) values.get(7), (R9) values.get(8))),
+				this.apply(f), (validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 	}
 
 	/**
 	 * Builds a {@link ObjectInputValidator.Reversible} like {@link #fromMapReversible}
 	 * that creates the result with the given function that can fail, as
 	 * {@link #flatFromMap} does.
+	 *
+	 * <p>
+	 * The returned validator also gives the validator of typed arguments of the same
+	 * schema with
+	 * {@link ObjectInputValidator.Reversible.WithArguments#toArgumentsValidator()}, which
+	 * is what {@link #flatApply} builds with the same function.
 	 * @param <X> type of the result
 	 * @param f function that creates the result from the validated values or reports
 	 * violations
@@ -2139,26 +2168,29 @@ public sealed class ReversibleArguments9ValidatorBuilder<A1, A2, A3, A4, A5, A6,
 	 * result
 	 * @param accessor9 returns the validated value of the argument at position 9 from the
 	 * result
-	 * @return a new object input validator that also writes the result back
+	 * @return a new object input validator that also writes the result back and gives the
+	 * validator of typed arguments
 	 * @throws IllegalStateException as {@link #fromMap} does
 	 * @throws IllegalArgumentException as {@link #fromMap} does
 	 * @since 0.18.0
 	 */
 	@SuppressWarnings("unchecked")
-	public <X> ObjectInputValidator.Reversible.IgnoringUnknown<X> flatFromMapReversible(
+	public <X> ObjectInputValidator.Reversible.WithArguments<Arguments9Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, X>, X> flatFromMapReversible(
 			Function9<? super R1, ? super R2, ? super R3, ? super R4, ? super R5, ? super R6, ? super R7, ? super R8, ? super R9, ? extends Validated<? extends X>> f,
 			Function<? super X, ? extends R1> accessor1, Function<? super X, ? extends R2> accessor2,
 			Function<? super X, ? extends R3> accessor3, Function<? super X, ? extends R4> accessor4,
 			Function<? super X, ? extends R5> accessor5, Function<? super X, ? extends R6> accessor6,
 			Function<? super X, ? extends R7> accessor7, Function<? super X, ? extends R8> accessor8,
 			Function<? super X, ? extends R9> accessor9) {
-		return ObjectInputValidator.flatOfReversible(
-				List.of(this.d1.part(1, accessor1), this.d2.part(2, accessor2), this.d3.part(3, accessor3),
-						this.d4.part(4, accessor4), this.d5.part(5, accessor5), this.d6.part(6, accessor6),
-						this.d7.part(7, accessor7), this.d8.part(8, accessor8), this.d9.part(9, accessor9)),
-				values -> f.apply((R1) values.get(0), (R2) values.get(1), (R3) values.get(2), (R4) values.get(3),
-						(R5) values.get(4), (R6) values.get(5), (R7) values.get(6), (R8) values.get(7),
-						(R9) values.get(8)));
+		return ObjectInputValidator.Reversible.WithArguments.of(
+				ObjectInputValidator.flatOfReversible(
+						List.of(this.d1.part(1, accessor1), this.d2.part(2, accessor2), this.d3.part(3, accessor3),
+								this.d4.part(4, accessor4), this.d5.part(5, accessor5), this.d6.part(6, accessor6),
+								this.d7.part(7, accessor7), this.d8.part(8, accessor8), this.d9.part(9, accessor9)),
+						values -> f.apply((R1) values.get(0), (R2) values.get(1), (R3) values.get(2),
+								(R4) values.get(3), (R5) values.get(4), (R6) values.get(5), (R7) values.get(6),
+								(R8) values.get(7), (R9) values.get(8))),
+				this.flatApply(f), (validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 	}
 
 	/**
@@ -3744,34 +3776,66 @@ public sealed class ReversibleArguments9ValidatorBuilder<A1, A2, A3, A4, A5, A6,
 		 * {@link ReversibleArguments9ValidatorBuilder#fromMap} does. The rest is read
 		 * from the keys that no other argument defines, so no key is unknown: the
 		 * validator has no {@code rejectingUnknownProperties()}.
+		 *
+		 * <p>
+		 * The returned validator also gives the validator of typed arguments of the same
+		 * schema with
+		 * {@link ObjectInputValidator.WithArgumentsAndRest#toArgumentsValidator()}, which
+		 * is what {@link #apply} builds with the same function.
 		 * @param <X> type of the result
 		 * @param f function that creates the result from the validated values
-		 * @return a new object input validator
+		 * @return a new object input validator that gives the validator of typed
+		 * arguments
 		 * @throws IllegalStateException as
 		 * {@link ReversibleArguments9ValidatorBuilder#fromMap} does, and if an embedded
 		 * validator does not describe its properties, so that the rest cannot be told
 		 * @throws IllegalArgumentException as
 		 * {@link ReversibleArguments9ValidatorBuilder#fromMap} does
 		 */
-		public <X extends @Nullable Object> ObjectInputValidator<X> fromMap(
+		public <X extends @Nullable Object> ObjectInputValidator.WithArgumentsAndRest<Arguments9Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, X>, X> fromMap(
 				Function9<? super R1, ? super R2, ? super R3, ? super R4, ? super R5, ? super R6, ? super R7, ? super R8, ? super R9, ? extends X> f) {
-			return this.builder.fromMap(f);
+			return ObjectInputValidator.WithArgumentsAndRest.of(
+					ObjectInputValidator.of(
+							List.of(this.builder.d1.part(1), this.builder.d2.part(2), this.builder.d3.part(3),
+									this.builder.d4.part(4), this.builder.d5.part(5), this.builder.d6.part(6),
+									this.builder.d7.part(7), this.builder.d8.part(8), this.builder.d9.part(9)),
+							values -> f.apply((R1) values.get(0), (R2) values.get(1), (R3) values.get(2),
+									(R4) values.get(3), (R5) values.get(4), (R6) values.get(5), (R7) values.get(6),
+									(R8) values.get(7), (R9) values.get(8))),
+					this.builder.apply(f),
+					(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 		}
 
 		/**
 		 * Builds a {@link ObjectInputValidator} that reads the added arguments like
 		 * {@link #fromMap} and creates the result with the given function that can fail,
 		 * as {@link ReversibleArguments9ValidatorBuilder#flatFromMap} does.
+		 *
+		 * <p>
+		 * The returned validator also gives the validator of typed arguments of the same
+		 * schema with
+		 * {@link ObjectInputValidator.WithArgumentsAndRest#toArgumentsValidator()}, which
+		 * is what {@link #flatApply} builds with the same function.
 		 * @param <X> type of the result
 		 * @param f function that creates the result from the validated values or reports
 		 * violations
-		 * @return a new object input validator
+		 * @return a new object input validator that gives the validator of typed
+		 * arguments
 		 * @throws IllegalStateException as {@link #fromMap} does
 		 * @throws IllegalArgumentException as {@link #fromMap} does
 		 */
-		public <X extends @Nullable Object> ObjectInputValidator<X> flatFromMap(
+		public <X extends @Nullable Object> ObjectInputValidator.WithArgumentsAndRest<Arguments9Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, X>, X> flatFromMap(
 				Function9<? super R1, ? super R2, ? super R3, ? super R4, ? super R5, ? super R6, ? super R7, ? super R8, ? super R9, ? extends Validated<? extends X>> f) {
-			return this.builder.flatFromMap(f);
+			return ObjectInputValidator.WithArgumentsAndRest.of(
+					ObjectInputValidator.flatOf(
+							List.of(this.builder.d1.part(1), this.builder.d2.part(2), this.builder.d3.part(3),
+									this.builder.d4.part(4), this.builder.d5.part(5), this.builder.d6.part(6),
+									this.builder.d7.part(7), this.builder.d8.part(8), this.builder.d9.part(9)),
+							values -> f.apply((R1) values.get(0), (R2) values.get(1), (R3) values.get(2),
+									(R4) values.get(3), (R5) values.get(4), (R6) values.get(5), (R7) values.get(6),
+									(R8) values.get(7), (R9) values.get(8))),
+					this.builder.flatApply(f),
+					(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 		}
 
 		/**
@@ -3796,6 +3860,12 @@ public sealed class ReversibleArguments9ValidatorBuilder<A1, A2, A3, A4, A5, A6,
 		 * and also writes the result back, as
 		 * {@link ReversibleArguments9ValidatorBuilder#fromMapReversible} does. The rest
 		 * is written into the same map as the other arguments.
+		 *
+		 * <p>
+		 * The returned validator also gives the validator of typed arguments of the same
+		 * schema with
+		 * {@link ObjectInputValidator.Reversible.WithArgumentsAndRest#toArgumentsValidator()},
+		 * which is what {@link #apply} builds with the same function.
 		 * @param <X> type of the result
 		 * @param f function that creates the result from the validated values
 		 * @param accessor1 returns the validated value of the argument at position 1 from
@@ -3816,19 +3886,30 @@ public sealed class ReversibleArguments9ValidatorBuilder<A1, A2, A3, A4, A5, A6,
 		 * the result
 		 * @param accessor9 returns the validated value of the argument at position 9 from
 		 * the result
-		 * @return a new object input validator that also writes the result back
+		 * @return a new object input validator that also writes the result back and gives
+		 * the validator of typed arguments
 		 * @throws IllegalStateException as {@link #fromMap} does
 		 * @throws IllegalArgumentException as {@link #fromMap} does
 		 */
-		public <X> ObjectInputValidator.Reversible<X> fromMapReversible(
+		public <X> ObjectInputValidator.Reversible.WithArgumentsAndRest<Arguments9Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, X>, X> fromMapReversible(
 				Function9<? super R1, ? super R2, ? super R3, ? super R4, ? super R5, ? super R6, ? super R7, ? super R8, ? super R9, ? extends X> f,
 				Function<? super X, ? extends R1> accessor1, Function<? super X, ? extends R2> accessor2,
 				Function<? super X, ? extends R3> accessor3, Function<? super X, ? extends R4> accessor4,
 				Function<? super X, ? extends R5> accessor5, Function<? super X, ? extends R6> accessor6,
 				Function<? super X, ? extends R7> accessor7, Function<? super X, ? extends R8> accessor8,
 				Function<? super X, ? extends R9> accessor9) {
-			return this.builder.fromMapReversible(f, accessor1, accessor2, accessor3, accessor4, accessor5, accessor6,
-					accessor7, accessor8, accessor9);
+			return ObjectInputValidator.Reversible.WithArgumentsAndRest.of(
+					ObjectInputValidator.ofReversible(
+							List.of(this.builder.d1.part(1, accessor1), this.builder.d2.part(2, accessor2),
+									this.builder.d3.part(3, accessor3), this.builder.d4.part(4, accessor4),
+									this.builder.d5.part(5, accessor5), this.builder.d6.part(6, accessor6),
+									this.builder.d7.part(7, accessor7), this.builder.d8.part(8, accessor8),
+									this.builder.d9.part(9, accessor9)),
+							values -> f.apply((R1) values.get(0), (R2) values.get(1), (R3) values.get(2),
+									(R4) values.get(3), (R5) values.get(4), (R6) values.get(5), (R7) values.get(6),
+									(R8) values.get(7), (R9) values.get(8))),
+					this.builder.apply(f),
+					(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 		}
 
 		/**
@@ -3836,6 +3917,12 @@ public sealed class ReversibleArguments9ValidatorBuilder<A1, A2, A3, A4, A5, A6,
 		 * {@link #fromMapReversible} that creates the result with the given function that
 		 * can fail, as {@link ReversibleArguments9ValidatorBuilder#flatFromMapReversible}
 		 * does.
+		 *
+		 * <p>
+		 * The returned validator also gives the validator of typed arguments of the same
+		 * schema with
+		 * {@link ObjectInputValidator.Reversible.WithArgumentsAndRest#toArgumentsValidator()},
+		 * which is what {@link #flatApply} builds with the same function.
 		 * @param <X> type of the result
 		 * @param f function that creates the result from the validated values or reports
 		 * violations
@@ -3857,19 +3944,30 @@ public sealed class ReversibleArguments9ValidatorBuilder<A1, A2, A3, A4, A5, A6,
 		 * the result
 		 * @param accessor9 returns the validated value of the argument at position 9 from
 		 * the result
-		 * @return a new object input validator that also writes the result back
+		 * @return a new object input validator that also writes the result back and gives
+		 * the validator of typed arguments
 		 * @throws IllegalStateException as {@link #fromMap} does
 		 * @throws IllegalArgumentException as {@link #fromMap} does
 		 */
-		public <X> ObjectInputValidator.Reversible<X> flatFromMapReversible(
+		public <X> ObjectInputValidator.Reversible.WithArgumentsAndRest<Arguments9Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, X>, X> flatFromMapReversible(
 				Function9<? super R1, ? super R2, ? super R3, ? super R4, ? super R5, ? super R6, ? super R7, ? super R8, ? super R9, ? extends Validated<? extends X>> f,
 				Function<? super X, ? extends R1> accessor1, Function<? super X, ? extends R2> accessor2,
 				Function<? super X, ? extends R3> accessor3, Function<? super X, ? extends R4> accessor4,
 				Function<? super X, ? extends R5> accessor5, Function<? super X, ? extends R6> accessor6,
 				Function<? super X, ? extends R7> accessor7, Function<? super X, ? extends R8> accessor8,
 				Function<? super X, ? extends R9> accessor9) {
-			return this.builder.flatFromMapReversible(f, accessor1, accessor2, accessor3, accessor4, accessor5,
-					accessor6, accessor7, accessor8, accessor9);
+			return ObjectInputValidator.Reversible.WithArgumentsAndRest.of(
+					ObjectInputValidator.flatOfReversible(
+							List.of(this.builder.d1.part(1, accessor1), this.builder.d2.part(2, accessor2),
+									this.builder.d3.part(3, accessor3), this.builder.d4.part(4, accessor4),
+									this.builder.d5.part(5, accessor5), this.builder.d6.part(6, accessor6),
+									this.builder.d7.part(7, accessor7), this.builder.d8.part(8, accessor8),
+									this.builder.d9.part(9, accessor9)),
+							values -> f.apply((R1) values.get(0), (R2) values.get(1), (R3) values.get(2),
+									(R4) values.get(3), (R5) values.get(4), (R6) values.get(5), (R7) values.get(6),
+									(R8) values.get(7), (R9) values.get(8))),
+					this.builder.flatApply(f),
+					(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 		}
 
 	}

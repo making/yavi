@@ -1894,6 +1894,8 @@ public class GenerateArgs {
 			String aTypes = join(1, i, j -> "A" + j);
 			String args = join(1, i, j -> "@Nullable A" + j + " a" + j);
 			String argNames = join(1, i, j -> "a" + j);
+			String typeParamDocs = joinLines(1, i,
+					j -> "\t * @param <A" + j + "> type of the argument at position " + j);
 			String singleExtra = i == 1 ? """
 
 					@Override
@@ -1920,9 +1922,17 @@ public class GenerateArgs {
 					/**
 					 * Returns a validator that checks the value produced by the given validator with
 					 * the given rules, and that checks a rule added with {@code constraintOnTarget}
-					 * together with them.
+					 * together with them. This is what {@link #constraintOnTarget} uses, and what
+					 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule
+					 * is added to the validator of typed arguments.
+					 * @param validator the validator whose values are checked with the rules
+					 * @param constraints the rules that the produced value must satisfy
+					${typeParamDocs}
+					 * @param <X> the type of the produced value
+					 * @return a validator that checks the rules on the produced value
+					 * @since 0.19.0
 					 */
-					static <${aTypes}, X extends @Nullable Object> Arguments${i}Validator<${aTypes}, X> constrained(Arguments${i}Validator<${aTypes}, X> validator,
+					public static <${aTypes}, X extends @Nullable Object> Arguments${i}Validator<${aTypes}, X> constrained(Arguments${i}Validator<${aTypes}, X> validator,
 							TargetConstraints<X> constraints) {
 						return new Arguments${i}Validator<${aTypes}, X>() {
 							@Override
@@ -1952,7 +1962,8 @@ public class GenerateArgs {
 					${singleExtra}		};
 					}
 
-					""", "i", i, "aTypes", aTypes, "args", args, "argNames", argNames, "singleExtra", singleExtra));
+					""", "i", i, "aTypes", aTypes, "args", args, "argNames", argNames, "singleExtra", singleExtra,
+					"typeParamDocs", typeParamDocs));
 		}
 
 		StringBuilder derivedMethods = new StringBuilder();
@@ -2415,7 +2426,7 @@ public class GenerateArgs {
 		}
 		imports.append("\n");
 		imports.append("import am.ik.yavi.arguments.Arguments1;\n");
-		if (c.i > 1) {
+		if (c.i > 0) {
 			imports.append("import am.ik.yavi.arguments.ArgumentsValidators;\n");
 		}
 		else {
@@ -2772,10 +2783,15 @@ public class GenerateArgs {
 				 * {@code _map} argument reads a map or a list whose content is checked by the
 				 * {@linkplain ValueValidator#untyped() untyped} counterpart of its validator, so a
 				 * nested object is added with another {@code ObjectInputValidator}.
+				 *
+				 * <p>
+				 * The returned validator also gives the validator of typed arguments of the same
+				 * schema with {@link ObjectInputValidator.WithArguments#toArgumentsValidator()},
+				 * which is what {@link #apply} builds with the same function.
 				 * @param <X> type of the result
 				 * @param f function that creates the result from the validated values
 				 * @return a new object input validator, which ignores unknown keys unless it is told
-				 * to reject them
+				 * to reject them and gives the validator of typed arguments
 				 * @throws IllegalStateException if an argument has no name, or if it is added with a
 				 * value validator that does not know its input type
 				 * @throws IllegalArgumentException if two arguments define a property of the same
@@ -2783,8 +2799,10 @@ public class GenerateArgs {
 				 * @since 0.18.0
 				 */
 				@SuppressWarnings("unchecked")
-				public <X extends @Nullable Object> ObjectInputValidator.IgnoringUnknown<X> fromMap(Function${i}<${rSuper}, ? extends X> f) {
-					return ObjectInputValidator.of(List.of(${parts}), values -> f.apply(${casts}));
+				public <X extends @Nullable Object> ObjectInputValidator.WithArguments<Arguments${i}Validator<${aTypes}, X>, X> fromMap(Function${i}<${rSuper}, ? extends X> f) {
+					return ObjectInputValidator.WithArguments.of(
+							ObjectInputValidator.of(List.of(${parts}), values -> f.apply(${casts})), this.apply(f),
+							(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 				}
 
 				/**
@@ -2803,17 +2821,25 @@ public class GenerateArgs {
 				 * {@code flatFromMap(f).readingWith(reader)}.
 				 * The function is not given the locale of the validation, so its violations
 				 * are reported with that locale, whichever locale they were created with.
+				 *
+				 * <p>
+				 * The returned validator also gives the validator of typed arguments of the same
+				 * schema with {@link ObjectInputValidator.WithArguments#toArgumentsValidator()},
+				 * which is what {@link #flatApply} builds with the same function.
 				 * @param <X> type of the result
 				 * @param f function that creates the result from the validated values or reports
 				 * violations
-				 * @return a new object input validator
+				 * @return a new object input validator that gives the validator of typed arguments
 				 * @throws IllegalStateException as {@link #fromMap} does
 				 * @throws IllegalArgumentException as {@link #fromMap} does
 				 * @since 0.18.0
 				 */
 				@SuppressWarnings("unchecked")
-				public <X extends @Nullable Object> ObjectInputValidator.IgnoringUnknown<X> flatFromMap(Function${i}<${rSuper}, ? extends Validated<? extends X>> f) {
-					return ObjectInputValidator.flatOf(List.of(${parts}), values -> f.apply(${casts}));
+				public <X extends @Nullable Object> ObjectInputValidator.WithArguments<Arguments${i}Validator<${aTypes}, X>, X> flatFromMap(Function${i}<${rSuper}, ? extends Validated<? extends X>> f) {
+					return ObjectInputValidator.WithArguments.of(
+							ObjectInputValidator.flatOf(List.of(${parts}), values -> f.apply(${casts})),
+							this.flatApply(f),
+							(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 				}
 
 				/**
@@ -2841,7 +2867,7 @@ public class GenerateArgs {
 				public <N, X extends @Nullable Object> ValueValidator<N, X> from(InputReader<N> reader, Function${i}<${rSuper}, ? extends X> f) {
 					return this.<X>fromMap(f).readingWith(reader);
 				}
-				""", "i", c.i, "rSuper", c.rSuper, "parts", parts, "casts", casts));
+				""", "i", c.i, "aTypes", c.aTypes, "rSuper", c.rSuper, "parts", parts, "casts", casts));
 		if (c.track.reversible) {
 			terminals.append(reversibleTerminals(c));
 		}
@@ -2878,39 +2904,55 @@ public class GenerateArgs {
 				 * Every argument of this builder can be written back, because only an argument of
 				 * constraints or of a {@link ReversibleValueValidator} can be added to it. What is
 				 * written for an argument is stated in {@link ObjectInputValidator.Reversible}.
+				 *
+				 * <p>
+				 * The returned validator also gives the validator of typed arguments of the same
+				 * schema with {@link ObjectInputValidator.Reversible.WithArguments#toArgumentsValidator()},
+				 * which is what {@link #apply} builds with the same function.
 				 * @param <X> type of the result
 				 * @param f function that creates the result from the validated values
 				${accessorDocs}
-				 * @return a new object input validator that also writes the result back
+				 * @return a new object input validator that also writes the result back and gives
+				 * the validator of typed arguments
 				 * @throws IllegalStateException as {@link #fromMap} does
 				 * @throws IllegalArgumentException as {@link #fromMap} does
 				 * @since 0.18.0
 				 */
 				@SuppressWarnings("unchecked")
-				public <X> ObjectInputValidator.Reversible.IgnoringUnknown<X> fromMapReversible(Function${i}<${rSuper}, ? extends X> f, ${accessorParams}) {
-					return ObjectInputValidator.ofReversible(List.of(${parts}),
-							values -> f.apply(${casts}));
+				public <X> ObjectInputValidator.Reversible.WithArguments<Arguments${i}Validator<${aTypes}, X>, X> fromMapReversible(Function${i}<${rSuper}, ? extends X> f, ${accessorParams}) {
+					return ObjectInputValidator.Reversible.WithArguments.of(
+							ObjectInputValidator.ofReversible(List.of(${parts}), values -> f.apply(${casts})),
+							this.apply(f),
+							(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 				}
 
 				/**
 				 * Builds a {@link ObjectInputValidator.Reversible} like {@link #fromMapReversible}
 				 * that creates the result with the given function that can fail, as
 				 * {@link #flatFromMap} does.
+				 *
+				 * <p>
+				 * The returned validator also gives the validator of typed arguments of the same
+				 * schema with {@link ObjectInputValidator.Reversible.WithArguments#toArgumentsValidator()},
+				 * which is what {@link #flatApply} builds with the same function.
 				 * @param <X> type of the result
 				 * @param f function that creates the result from the validated values or reports
 				 * violations
 				${accessorDocs}
-				 * @return a new object input validator that also writes the result back
+				 * @return a new object input validator that also writes the result back and gives
+				 * the validator of typed arguments
 				 * @throws IllegalStateException as {@link #fromMap} does
 				 * @throws IllegalArgumentException as {@link #fromMap} does
 				 * @since 0.18.0
 				 */
 				@SuppressWarnings("unchecked")
-				public <X> ObjectInputValidator.Reversible.IgnoringUnknown<X> flatFromMapReversible(Function${i}<${rSuper}, ? extends Validated<? extends X>> f, ${accessorParams}) {
-					return ObjectInputValidator.flatOfReversible(List.of(${parts}),
-							values -> f.apply(${casts}));
+				public <X> ObjectInputValidator.Reversible.WithArguments<Arguments${i}Validator<${aTypes}, X>, X> flatFromMapReversible(Function${i}<${rSuper}, ? extends Validated<? extends X>> f, ${accessorParams}) {
+					return ObjectInputValidator.Reversible.WithArguments.of(
+							ObjectInputValidator.flatOfReversible(List.of(${parts}), values -> f.apply(${casts})),
+							this.flatApply(f),
+							(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 				}
-				""", "i", c.i, "rSuper", c.rSuper, "accessorDocs", accessorDocs, "accessorParams",
+				""", "i", c.i, "aTypes", c.aTypes, "rSuper", c.rSuper, "accessorDocs", accessorDocs, "accessorParams",
 				accessorParams, "parts", parts, "casts", casts);
 	}
 
@@ -2930,11 +2972,17 @@ public class GenerateArgs {
 				 * Yavi.schema()._string("name")._embedded(passwordSchema).fromMap(Signup::new);
 				 * Yavi.schema()._string("name")._embedded(passwordSchema).optional().fromMap(Edit::new);
 				 * }</pre>
-				 * @return a new object input validator of the validated value of the argument
+				 *
+				 * <p>
+				 * The returned validator also gives the validator of typed arguments of the same
+				 * schema with {@link ObjectInputValidator.WithArguments#toArgumentsValidator()},
+				 * which is {@link #get()}.
+				 * @return a new object input validator of the validated value of the argument, which
+				 * also gives the validator of typed arguments
 				 * @throws IllegalStateException as {@link #fromMap(Function1)} does
 				 * @since 0.18.0
 				 */
-				public ObjectInputValidator.IgnoringUnknown<R1> fromMap() {
+				public ObjectInputValidator.WithArguments<Arguments1Validator<A1, R1>, R1> fromMap() {
 					return this.<R1>fromMap(value -> value);
 				}
 				""");
@@ -2947,12 +2995,18 @@ public class GenerateArgs {
 					 * value as the result, which is also the value that is written back. This is how
 					 * one property is defined once and embedded in several schemas, as
 					 * {@link #fromMap()} states.
+					 *
+					 * <p>
+					 * The returned validator also gives the validator of typed arguments of the same
+					 * schema with
+					 * {@link ObjectInputValidator.Reversible.WithArguments#toArgumentsValidator()},
+					 * which is {@link #get()}.
 					 * @return a new object input validator of the validated value of the argument that
-					 * also writes it back
+					 * also writes it back and gives the validator of typed arguments
 					 * @throws IllegalStateException as {@link #fromMap(Function1)} does
 					 * @since 0.18.0
 					 */
-					public ObjectInputValidator.Reversible.IgnoringUnknown<R1> fromMapReversible() {
+					public ObjectInputValidator.Reversible.WithArguments<Arguments1Validator<A1, R1>, R1> fromMapReversible() {
 						return this.<R1>fromMapReversible(value -> value, value -> value);
 					}
 					""");
@@ -3582,6 +3636,8 @@ public class GenerateArgs {
 	}
 
 	private static String builderStages(BuilderContext c) {
+		String completeParts = join(1, c.i, j -> "this.builder.d" + j + ".part(" + j + ")");
+		String casts = join(1, c.i, j -> "(R" + j + ") values.get(" + (j - 1) + ")");
 		String modifierOptional = modifierOptional(c, "Recoverable");
 		String modifierNullable = modifierNullable(c, "Recoverable");
 		String modifierDefault = modifierDefaultValue(c, c.className);
@@ -3905,31 +3961,49 @@ public class GenerateArgs {
 					 * {@code Map<String, Object>}, as {@link ${class}#fromMap} does. The rest is read
 					 * from the keys that no other argument defines, so no key is unknown: the
 					 * validator has no {@code rejectingUnknownProperties()}.
+					 *
+					 * <p>
+					 * The returned validator also gives the validator of typed arguments of the same
+					 * schema with
+					 * {@link ObjectInputValidator.WithArgumentsAndRest#toArgumentsValidator()},
+					 * which is what {@link #apply} builds with the same function.
 					 * @param <X> type of the result
 					 * @param f function that creates the result from the validated values
-					 * @return a new object input validator
+					 * @return a new object input validator that gives the validator of typed arguments
 					 * @throws IllegalStateException as {@link ${class}#fromMap} does, and if an
 					 * embedded validator does not describe its properties, so that the rest cannot
 					 * be told
 					 * @throws IllegalArgumentException as {@link ${class}#fromMap} does
 					 */
-					public <X extends @Nullable Object> ObjectInputValidator<X> fromMap(Function${i}<${rSuper}, ? extends X> f) {
-						return this.builder.fromMap(f);
+					public <X extends @Nullable Object> ObjectInputValidator.WithArgumentsAndRest<Arguments${i}Validator<${aTypes}, X>, X> fromMap(Function${i}<${rSuper}, ? extends X> f) {
+						return ObjectInputValidator.WithArgumentsAndRest.of(
+								ObjectInputValidator.of(List.of(${parts}), values -> f.apply(${casts})),
+								this.builder.apply(f),
+								(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 					}
 
 					/**
 					 * Builds a {@link ObjectInputValidator} that reads the added arguments like
 					 * {@link #fromMap} and creates the result with the given function that can fail,
 					 * as {@link ${class}#flatFromMap} does.
+					 *
+					 * <p>
+					 * The returned validator also gives the validator of typed arguments of the same
+					 * schema with
+					 * {@link ObjectInputValidator.WithArgumentsAndRest#toArgumentsValidator()},
+					 * which is what {@link #flatApply} builds with the same function.
 					 * @param <X> type of the result
 					 * @param f function that creates the result from the validated values or reports
 					 * violations
-					 * @return a new object input validator
+					 * @return a new object input validator that gives the validator of typed arguments
 					 * @throws IllegalStateException as {@link #fromMap} does
 					 * @throws IllegalArgumentException as {@link #fromMap} does
 					 */
-					public <X extends @Nullable Object> ObjectInputValidator<X> flatFromMap(Function${i}<${rSuper}, ? extends Validated<? extends X>> f) {
-						return this.builder.flatFromMap(f);
+					public <X extends @Nullable Object> ObjectInputValidator.WithArgumentsAndRest<Arguments${i}Validator<${aTypes}, X>, X> flatFromMap(Function${i}<${rSuper}, ? extends Validated<? extends X>> f) {
+						return ObjectInputValidator.WithArgumentsAndRest.of(
+								ObjectInputValidator.flatOf(List.of(${parts}), values -> f.apply(${casts})),
+								this.builder.flatApply(f),
+								(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 					}
 
 					/**
@@ -3992,7 +4066,7 @@ public class GenerateArgs {
 				""", "class", c.className, "typeParamDocs", c.typeParamDocs, "rParamDocs", c.rParamDocs,
 				"typeDecls", c.typeDecls, "typeUses", c.typeUses, "i", c.i, "aTypes", c.aTypes, "rSuper",
 				c.rSuper, "singleComplete", singleComplete, "reversibleComplete", reversibleComplete,
-				"previousBuilderDefinitions", previousBuilderDefinitions));
+				"previousBuilderDefinitions", previousBuilderDefinitions, "parts", completeParts, "casts", casts));
 		return sb.toString();
 	}
 
@@ -4512,11 +4586,19 @@ public class GenerateArgs {
 				 * <pre>{@code
 				 * ObjectInputValidator<Map<String, Integer>> scores = Yavi.schema()._rest(Yavi._integer()).fromMap();
 				 * }</pre>
-				 * @return a new object input validator of the map of the validated values
+				 *
+				 * <p>
+				 * The returned validator also gives the validator of typed arguments of the same
+				 * schema with
+				 * {@link ObjectInputValidator.WithArgumentsAndRest#toArgumentsValidator()},
+				 * which is {@link #get()}.
+				 * @return a new object input validator of the map of the validated values, which
+				 * also gives the validator of typed arguments
 				 * @throws IllegalStateException as {@link #fromMap(Function1)} does
 				 */
-				public ObjectInputValidator<R1> fromMap() {
-					return this.builder.fromMap();
+				public ObjectInputValidator.WithArgumentsAndRest<Arguments1Validator<A1, R1>, R1> fromMap() {
+					return ObjectInputValidator.WithArgumentsAndRest.of(this.builder.fromMap(), this.builder.get(),
+							(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 				}
 				""".formatted(c.className));
 		if (c.track.reversible) {
@@ -4527,12 +4609,20 @@ public class GenerateArgs {
 					 * map as the rest and returns the map of the validated values as the result,
 					 * which is also what is written back, as {@link %s#fromMapReversible()}
 					 * does for one argument.
+					 *
+					 * <p>
+					 * The returned validator also gives the validator of typed arguments of the same
+					 * schema with
+					 * {@link ObjectInputValidator.Reversible.WithArgumentsAndRest#toArgumentsValidator()},
+					 * which is {@link #get()}.
 					 * @return a new object input validator of the map of the validated values that
-					 * also writes it back
+					 * also writes it back and gives the validator of typed arguments
 					 * @throws IllegalStateException as {@link #fromMap(Function1)} does
 					 */
-					public ObjectInputValidator.Reversible<R1> fromMapReversible() {
-						return this.builder.fromMapReversible();
+					public ObjectInputValidator.Reversible.WithArgumentsAndRest<Arguments1Validator<A1, R1>, R1> fromMapReversible() {
+						return ObjectInputValidator.Reversible.WithArgumentsAndRest.of(
+								this.builder.fromMapReversible(), this.builder.get(),
+								(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 					}
 					""".formatted(c.className));
 		}
@@ -4545,6 +4635,8 @@ public class GenerateArgs {
 						+ " from\n\t\t\t * the result");
 		String accessorParams = join(1, c.i, j -> "Function<? super X, ? extends R" + j + "> accessor" + j);
 		String accessorArgs = join(1, c.i, j -> "accessor" + j);
+		String parts = join(1, c.i, j -> "this.builder.d" + j + ".part(" + j + ", accessor" + j + ")");
+		String casts = join(1, c.i, j -> "(R" + j + ") values.get(" + (j - 1) + ")");
 		StringBuilder terminals = new StringBuilder();
 		terminals.append(tpl("""
 
@@ -4552,34 +4644,54 @@ public class GenerateArgs {
 				 * Builds a {@link ObjectInputValidator.Reversible} that reads the added arguments
 				 * and also writes the result back, as {@link ${class}#fromMapReversible} does.
 				 * The rest is written into the same map as the other arguments.
+				 *
+				 * <p>
+				 * The returned validator also gives the validator of typed arguments of the same
+				 * schema with
+				 * {@link ObjectInputValidator.Reversible.WithArgumentsAndRest#toArgumentsValidator()},
+				 * which is what {@link #apply} builds with the same function.
 				 * @param <X> type of the result
 				 * @param f function that creates the result from the validated values
 				${accessorDocs}
-				 * @return a new object input validator that also writes the result back
+				 * @return a new object input validator that also writes the result back and gives
+				 * the validator of typed arguments
 				 * @throws IllegalStateException as {@link #fromMap} does
 				 * @throws IllegalArgumentException as {@link #fromMap} does
 				 */
-				public <X> ObjectInputValidator.Reversible<X> fromMapReversible(Function${i}<${rSuper}, ? extends X> f, ${accessorParams}) {
-					return this.builder.fromMapReversible(f, ${accessorArgs});
+				public <X> ObjectInputValidator.Reversible.WithArgumentsAndRest<Arguments${i}Validator<${aTypes}, X>, X> fromMapReversible(Function${i}<${rSuper}, ? extends X> f, ${accessorParams}) {
+					return ObjectInputValidator.Reversible.WithArgumentsAndRest.of(
+							ObjectInputValidator.ofReversible(List.of(${parts}), values -> f.apply(${casts})),
+							this.builder.apply(f),
+							(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 				}
 
 				/**
 				 * Builds a {@link ObjectInputValidator.Reversible} like
 				 * {@link #fromMapReversible} that creates the result with the given function
 				 * that can fail, as {@link ${class}#flatFromMapReversible} does.
+				 *
+				 * <p>
+				 * The returned validator also gives the validator of typed arguments of the same
+				 * schema with
+				 * {@link ObjectInputValidator.Reversible.WithArgumentsAndRest#toArgumentsValidator()},
+				 * which is what {@link #flatApply} builds with the same function.
 				 * @param <X> type of the result
 				 * @param f function that creates the result from the validated values or reports
 				 * violations
 				${accessorDocs}
-				 * @return a new object input validator that also writes the result back
+				 * @return a new object input validator that also writes the result back and gives
+				 * the validator of typed arguments
 				 * @throws IllegalStateException as {@link #fromMap} does
 				 * @throws IllegalArgumentException as {@link #fromMap} does
 				 */
-				public <X> ObjectInputValidator.Reversible<X> flatFromMapReversible(Function${i}<${rSuper}, ? extends Validated<? extends X>> f, ${accessorParams}) {
-					return this.builder.flatFromMapReversible(f, ${accessorArgs});
+				public <X> ObjectInputValidator.Reversible.WithArgumentsAndRest<Arguments${i}Validator<${aTypes}, X>, X> flatFromMapReversible(Function${i}<${rSuper}, ? extends Validated<? extends X>> f, ${accessorParams}) {
+					return ObjectInputValidator.Reversible.WithArgumentsAndRest.of(
+							ObjectInputValidator.flatOfReversible(List.of(${parts}), values -> f.apply(${casts})),
+							this.builder.flatApply(f),
+							(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 				}
 				""", "class", c.className, "accessorDocs", accessorDocs, "i", c.i, "rSuper", c.rSuper,
-				"accessorParams", accessorParams, "accessorArgs", accessorArgs));
+				"accessorParams", accessorParams, "aTypes", c.aTypes, "parts", parts, "casts", casts));
 		return terminals.toString();
 	}
 

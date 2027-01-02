@@ -44,7 +44,22 @@ Arguments2Validator<LocalDate, LocalDate, DateRange> validator = Yavi.schema()
 | `Map<String, Object>`、JSON ツリー、リクエストパラメータ | `fromMap(f)` | `ObjectInputValidator<X>` |
 | すでに型を持つ値 | `apply(f)` | `ArgumentsNValidator<A1, ..., AN, X>` |
 
-呼び出し元が値をすでに Java オブジェクトとして持つ場合（複数のパラメータを取るメソッドなど）は `apply` を、入力が型なしの場合は `fromMap` を使います。同じスキーマを両方の終わり方で同時に使うことはできません。同じプロパティ定義から 2 つのバリデータを構築します。
+呼び出し元が値をすでに Java オブジェクトとして持つ場合（複数のパラメータを取るメソッドなど）は `apply` を、入力が型なしの場合は `fromMap` を使います。
+
+`fromMap(f)` は `ObjectInputValidator.WithArguments` を返します。これは `ObjectInputValidator` のまま、`toArgumentsValidator()` で同じスキーマの `ArgumentsNValidator` も返すので、1 つのスキーマで両方の入力を検証できます。
+
+```java
+ObjectInputValidator.WithArguments<Arguments2Validator<String, Integer, Car>, Car> schema = Yavi
+        .schema()
+        ._string("manufacturer", c -> c.notBlank())
+        ._integer("seatCount", c -> c.greaterThanOrEqual(2))
+        .fromMap(Car::new);
+
+ObjectInputValidator<Car> mapValidator = schema; // reads a Map
+Arguments2Validator<String, Integer, Car> argsValidator = schema.toArgumentsValidator();
+```
+
+`toArgumentsValidator()` は `apply(f)` が同じ関数で作るバリデータを返します。引数はプロパティと同じ制約、名前、修飾子で検証されます。`flatFromMap(f)` は `flatApply` が作るもの、`fromMapReversible(...)` は `apply` が作るものを返し、`constraintOnTarget` と `rejectingUnknownProperties()` は型付き引数のバリデータを保持します。`_rest` を使ったスキーマは `ObjectInputValidator.WithArgumentsAndRest` を返し、こちらにも `toArgumentsValidator()` があります。`fromMap()` で作った 1 プロパティのバリデータは `Arguments1Validator`（`ValueValidator`）を返すので、小さなスキーマを別のスキーマの部品として、たとえば `_object("password", passwordSchema.toArgumentsValidator())` のように使えます。
 
 ## 埋め込み引数と残りの引数
 

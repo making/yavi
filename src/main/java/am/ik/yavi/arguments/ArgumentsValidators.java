@@ -55,10 +55,18 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, X extends @Nullable Object> Arguments1Validator<A1, X> constrained(Arguments1Validator<A1, X> validator,
-			TargetConstraints<X> constraints) {
+	public static <A1, X extends @Nullable Object> Arguments1Validator<A1, X> constrained(
+			Arguments1Validator<A1, X> validator, TargetConstraints<X> constraints) {
 		return new Arguments1Validator<A1, X>() {
 			@Override
 			public Validated<X> validate(@Nullable A1 a1, Locale locale, ConstraintContext constraintContext) {
@@ -109,9 +117,18 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, X extends @Nullable Object> Arguments2Validator<A1, A2, X> constrained(
+	public static <A1, A2, X extends @Nullable Object> Arguments2Validator<A1, A2, X> constrained(
 			Arguments2Validator<A1, A2, X> validator, TargetConstraints<X> constraints) {
 		return new Arguments2Validator<A1, A2, X>() {
 			@Override
@@ -145,9 +162,19 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, X extends @Nullable Object> Arguments3Validator<A1, A2, A3, X> constrained(
+	public static <A1, A2, A3, X extends @Nullable Object> Arguments3Validator<A1, A2, A3, X> constrained(
 			Arguments3Validator<A1, A2, A3, X> validator, TargetConstraints<X> constraints) {
 		return new Arguments3Validator<A1, A2, A3, X>() {
 			@Override
@@ -182,9 +209,20 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <A4> type of the argument at position 4
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, A4, X extends @Nullable Object> Arguments4Validator<A1, A2, A3, A4, X> constrained(
+	public static <A1, A2, A3, A4, X extends @Nullable Object> Arguments4Validator<A1, A2, A3, A4, X> constrained(
 			Arguments4Validator<A1, A2, A3, A4, X> validator, TargetConstraints<X> constraints) {
 		return new Arguments4Validator<A1, A2, A3, A4, X>() {
 			@Override
@@ -219,9 +257,21 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <A4> type of the argument at position 4
+	 * @param <A5> type of the argument at position 5
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, A4, A5, X extends @Nullable Object> Arguments5Validator<A1, A2, A3, A4, A5, X> constrained(
+	public static <A1, A2, A3, A4, A5, X extends @Nullable Object> Arguments5Validator<A1, A2, A3, A4, A5, X> constrained(
 			Arguments5Validator<A1, A2, A3, A4, A5, X> validator, TargetConstraints<X> constraints) {
 		return new Arguments5Validator<A1, A2, A3, A4, A5, X>() {
 			@Override
@@ -256,9 +306,22 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <A4> type of the argument at position 4
+	 * @param <A5> type of the argument at position 5
+	 * @param <A6> type of the argument at position 6
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, A4, A5, A6, X extends @Nullable Object> Arguments6Validator<A1, A2, A3, A4, A5, A6, X> constrained(
+	public static <A1, A2, A3, A4, A5, A6, X extends @Nullable Object> Arguments6Validator<A1, A2, A3, A4, A5, A6, X> constrained(
 			Arguments6Validator<A1, A2, A3, A4, A5, A6, X> validator, TargetConstraints<X> constraints) {
 		return new Arguments6Validator<A1, A2, A3, A4, A5, A6, X>() {
 			@Override
@@ -293,9 +356,23 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <A4> type of the argument at position 4
+	 * @param <A5> type of the argument at position 5
+	 * @param <A6> type of the argument at position 6
+	 * @param <A7> type of the argument at position 7
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, A4, A5, A6, A7, X extends @Nullable Object> Arguments7Validator<A1, A2, A3, A4, A5, A6, A7, X> constrained(
+	public static <A1, A2, A3, A4, A5, A6, A7, X extends @Nullable Object> Arguments7Validator<A1, A2, A3, A4, A5, A6, A7, X> constrained(
 			Arguments7Validator<A1, A2, A3, A4, A5, A6, A7, X> validator, TargetConstraints<X> constraints) {
 		return new Arguments7Validator<A1, A2, A3, A4, A5, A6, A7, X>() {
 			@Override
@@ -331,9 +408,24 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <A4> type of the argument at position 4
+	 * @param <A5> type of the argument at position 5
+	 * @param <A6> type of the argument at position 6
+	 * @param <A7> type of the argument at position 7
+	 * @param <A8> type of the argument at position 8
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, A4, A5, A6, A7, A8, X extends @Nullable Object> Arguments8Validator<A1, A2, A3, A4, A5, A6, A7, A8, X> constrained(
+	public static <A1, A2, A3, A4, A5, A6, A7, A8, X extends @Nullable Object> Arguments8Validator<A1, A2, A3, A4, A5, A6, A7, A8, X> constrained(
 			Arguments8Validator<A1, A2, A3, A4, A5, A6, A7, A8, X> validator, TargetConstraints<X> constraints) {
 		return new Arguments8Validator<A1, A2, A3, A4, A5, A6, A7, A8, X>() {
 			@Override
@@ -369,9 +461,25 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <A4> type of the argument at position 4
+	 * @param <A5> type of the argument at position 5
+	 * @param <A6> type of the argument at position 6
+	 * @param <A7> type of the argument at position 7
+	 * @param <A8> type of the argument at position 8
+	 * @param <A9> type of the argument at position 9
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, A4, A5, A6, A7, A8, A9, X extends @Nullable Object> Arguments9Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, X> constrained(
+	public static <A1, A2, A3, A4, A5, A6, A7, A8, A9, X extends @Nullable Object> Arguments9Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, X> constrained(
 			Arguments9Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, X> validator, TargetConstraints<X> constraints) {
 		return new Arguments9Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, X>() {
 			@Override
@@ -407,9 +515,26 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <A4> type of the argument at position 4
+	 * @param <A5> type of the argument at position 5
+	 * @param <A6> type of the argument at position 6
+	 * @param <A7> type of the argument at position 7
+	 * @param <A8> type of the argument at position 8
+	 * @param <A9> type of the argument at position 9
+	 * @param <A10> type of the argument at position 10
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, X extends @Nullable Object> Arguments10Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, X> constrained(
+	public static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, X extends @Nullable Object> Arguments10Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, X> constrained(
 			Arguments10Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, X> validator,
 			TargetConstraints<X> constraints) {
 		return new Arguments10Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, X>() {
@@ -446,9 +571,27 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <A4> type of the argument at position 4
+	 * @param <A5> type of the argument at position 5
+	 * @param <A6> type of the argument at position 6
+	 * @param <A7> type of the argument at position 7
+	 * @param <A8> type of the argument at position 8
+	 * @param <A9> type of the argument at position 9
+	 * @param <A10> type of the argument at position 10
+	 * @param <A11> type of the argument at position 11
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, X extends @Nullable Object> Arguments11Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, X> constrained(
+	public static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, X extends @Nullable Object> Arguments11Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, X> constrained(
 			Arguments11Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, X> validator,
 			TargetConstraints<X> constraints) {
 		return new Arguments11Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, X>() {
@@ -485,9 +628,28 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <A4> type of the argument at position 4
+	 * @param <A5> type of the argument at position 5
+	 * @param <A6> type of the argument at position 6
+	 * @param <A7> type of the argument at position 7
+	 * @param <A8> type of the argument at position 8
+	 * @param <A9> type of the argument at position 9
+	 * @param <A10> type of the argument at position 10
+	 * @param <A11> type of the argument at position 11
+	 * @param <A12> type of the argument at position 12
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, X extends @Nullable Object> Arguments12Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, X> constrained(
+	public static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, X extends @Nullable Object> Arguments12Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, X> constrained(
 			Arguments12Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, X> validator,
 			TargetConstraints<X> constraints) {
 		return new Arguments12Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, X>() {
@@ -525,9 +687,29 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <A4> type of the argument at position 4
+	 * @param <A5> type of the argument at position 5
+	 * @param <A6> type of the argument at position 6
+	 * @param <A7> type of the argument at position 7
+	 * @param <A8> type of the argument at position 8
+	 * @param <A9> type of the argument at position 9
+	 * @param <A10> type of the argument at position 10
+	 * @param <A11> type of the argument at position 11
+	 * @param <A12> type of the argument at position 12
+	 * @param <A13> type of the argument at position 13
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, X extends @Nullable Object> Arguments13Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, X> constrained(
+	public static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, X extends @Nullable Object> Arguments13Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, X> constrained(
 			Arguments13Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, X> validator,
 			TargetConstraints<X> constraints) {
 		return new Arguments13Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, X>() {
@@ -566,9 +748,30 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <A4> type of the argument at position 4
+	 * @param <A5> type of the argument at position 5
+	 * @param <A6> type of the argument at position 6
+	 * @param <A7> type of the argument at position 7
+	 * @param <A8> type of the argument at position 8
+	 * @param <A9> type of the argument at position 9
+	 * @param <A10> type of the argument at position 10
+	 * @param <A11> type of the argument at position 11
+	 * @param <A12> type of the argument at position 12
+	 * @param <A13> type of the argument at position 13
+	 * @param <A14> type of the argument at position 14
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, X extends @Nullable Object> Arguments14Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, X> constrained(
+	public static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, X extends @Nullable Object> Arguments14Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, X> constrained(
 			Arguments14Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, X> validator,
 			TargetConstraints<X> constraints) {
 		return new Arguments14Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, X>() {
@@ -607,9 +810,31 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <A4> type of the argument at position 4
+	 * @param <A5> type of the argument at position 5
+	 * @param <A6> type of the argument at position 6
+	 * @param <A7> type of the argument at position 7
+	 * @param <A8> type of the argument at position 8
+	 * @param <A9> type of the argument at position 9
+	 * @param <A10> type of the argument at position 10
+	 * @param <A11> type of the argument at position 11
+	 * @param <A12> type of the argument at position 12
+	 * @param <A13> type of the argument at position 13
+	 * @param <A14> type of the argument at position 14
+	 * @param <A15> type of the argument at position 15
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, X extends @Nullable Object> Arguments15Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, X> constrained(
+	public static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, X extends @Nullable Object> Arguments15Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, X> constrained(
 			Arguments15Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, X> validator,
 			TargetConstraints<X> constraints) {
 		return new Arguments15Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, X>() {
@@ -649,9 +874,32 @@ public class ArgumentsValidators {
 	/**
 	 * Returns a validator that checks the value produced by the given validator with the
 	 * given rules, and that checks a rule added with {@code constraintOnTarget} together
-	 * with them.
+	 * with them. This is what {@link #constraintOnTarget} uses, and what
+	 * {@link am.ik.yavi.input.ObjectInputValidator.WithArguments} applies when a rule is
+	 * added to the validator of typed arguments.
+	 * @param validator the validator whose values are checked with the rules
+	 * @param constraints the rules that the produced value must satisfy
+	 * @param <A1> type of the argument at position 1
+	 * @param <A2> type of the argument at position 2
+	 * @param <A3> type of the argument at position 3
+	 * @param <A4> type of the argument at position 4
+	 * @param <A5> type of the argument at position 5
+	 * @param <A6> type of the argument at position 6
+	 * @param <A7> type of the argument at position 7
+	 * @param <A8> type of the argument at position 8
+	 * @param <A9> type of the argument at position 9
+	 * @param <A10> type of the argument at position 10
+	 * @param <A11> type of the argument at position 11
+	 * @param <A12> type of the argument at position 12
+	 * @param <A13> type of the argument at position 13
+	 * @param <A14> type of the argument at position 14
+	 * @param <A15> type of the argument at position 15
+	 * @param <A16> type of the argument at position 16
+	 * @param <X> the type of the produced value
+	 * @return a validator that checks the rules on the produced value
+	 * @since 0.19.0
 	 */
-	static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16, X extends @Nullable Object> Arguments16Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16, X> constrained(
+	public static <A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16, X extends @Nullable Object> Arguments16Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16, X> constrained(
 			Arguments16Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16, X> validator,
 			TargetConstraints<X> constraints) {
 		return new Arguments16Validator<A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16, X>() {

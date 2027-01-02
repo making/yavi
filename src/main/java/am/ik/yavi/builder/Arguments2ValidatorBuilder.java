@@ -1833,10 +1833,15 @@ public sealed class Arguments2ValidatorBuilder<A1, A2, R1 extends @Nullable Obje
 	 * content is checked by the {@linkplain ValueValidator#untyped() untyped} counterpart
 	 * of its validator, so a nested object is added with another
 	 * {@code ObjectInputValidator}.
+	 *
+	 * <p>
+	 * The returned validator also gives the validator of typed arguments of the same
+	 * schema with {@link ObjectInputValidator.WithArguments#toArgumentsValidator()},
+	 * which is what {@link #apply} builds with the same function.
 	 * @param <X> type of the result
 	 * @param f function that creates the result from the validated values
 	 * @return a new object input validator, which ignores unknown keys unless it is told
-	 * to reject them
+	 * to reject them and gives the validator of typed arguments
 	 * @throws IllegalStateException if an argument has no name, or if it is added with a
 	 * value validator that does not know its input type
 	 * @throws IllegalArgumentException if two arguments define a property of the same
@@ -1844,10 +1849,12 @@ public sealed class Arguments2ValidatorBuilder<A1, A2, R1 extends @Nullable Obje
 	 * @since 0.18.0
 	 */
 	@SuppressWarnings("unchecked")
-	public <X extends @Nullable Object> ObjectInputValidator.IgnoringUnknown<X> fromMap(
+	public <X extends @Nullable Object> ObjectInputValidator.WithArguments<Arguments2Validator<A1, A2, X>, X> fromMap(
 			Function2<? super R1, ? super R2, ? extends X> f) {
-		return ObjectInputValidator.of(List.of(this.d1.part(1), this.d2.part(2)),
-				values -> f.apply((R1) values.get(0), (R2) values.get(1)));
+		return ObjectInputValidator.WithArguments.of(
+				ObjectInputValidator.of(List.of(this.d1.part(1), this.d2.part(2)),
+						values -> f.apply((R1) values.get(0), (R2) values.get(1))),
+				this.apply(f), (validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 	}
 
 	/**
@@ -1866,19 +1873,26 @@ public sealed class Arguments2ValidatorBuilder<A1, A2, R1 extends @Nullable Obje
 	 * {@code flatFromMap(f).readingWith(reader)}. The function is not given the locale of
 	 * the validation, so its violations are reported with that locale, whichever locale
 	 * they were created with.
+	 *
+	 * <p>
+	 * The returned validator also gives the validator of typed arguments of the same
+	 * schema with {@link ObjectInputValidator.WithArguments#toArgumentsValidator()},
+	 * which is what {@link #flatApply} builds with the same function.
 	 * @param <X> type of the result
 	 * @param f function that creates the result from the validated values or reports
 	 * violations
-	 * @return a new object input validator
+	 * @return a new object input validator that gives the validator of typed arguments
 	 * @throws IllegalStateException as {@link #fromMap} does
 	 * @throws IllegalArgumentException as {@link #fromMap} does
 	 * @since 0.18.0
 	 */
 	@SuppressWarnings("unchecked")
-	public <X extends @Nullable Object> ObjectInputValidator.IgnoringUnknown<X> flatFromMap(
+	public <X extends @Nullable Object> ObjectInputValidator.WithArguments<Arguments2Validator<A1, A2, X>, X> flatFromMap(
 			Function2<? super R1, ? super R2, ? extends Validated<? extends X>> f) {
-		return ObjectInputValidator.flatOf(List.of(this.d1.part(1), this.d2.part(2)),
-				values -> f.apply((R1) values.get(0), (R2) values.get(1)));
+		return ObjectInputValidator.WithArguments.of(
+				ObjectInputValidator.flatOf(List.of(this.d1.part(1), this.d2.part(2)),
+						values -> f.apply((R1) values.get(0), (R2) values.get(1))),
+				this.flatApply(f), (validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 	}
 
 	/**
@@ -3146,34 +3160,56 @@ public sealed class Arguments2ValidatorBuilder<A1, A2, R1 extends @Nullable Obje
 		 * {@code Map<String, Object>}, as {@link Arguments2ValidatorBuilder#fromMap}
 		 * does. The rest is read from the keys that no other argument defines, so no key
 		 * is unknown: the validator has no {@code rejectingUnknownProperties()}.
+		 *
+		 * <p>
+		 * The returned validator also gives the validator of typed arguments of the same
+		 * schema with
+		 * {@link ObjectInputValidator.WithArgumentsAndRest#toArgumentsValidator()}, which
+		 * is what {@link #apply} builds with the same function.
 		 * @param <X> type of the result
 		 * @param f function that creates the result from the validated values
-		 * @return a new object input validator
+		 * @return a new object input validator that gives the validator of typed
+		 * arguments
 		 * @throws IllegalStateException as {@link Arguments2ValidatorBuilder#fromMap}
 		 * does, and if an embedded validator does not describe its properties, so that
 		 * the rest cannot be told
 		 * @throws IllegalArgumentException as {@link Arguments2ValidatorBuilder#fromMap}
 		 * does
 		 */
-		public <X extends @Nullable Object> ObjectInputValidator<X> fromMap(
+		public <X extends @Nullable Object> ObjectInputValidator.WithArgumentsAndRest<Arguments2Validator<A1, A2, X>, X> fromMap(
 				Function2<? super R1, ? super R2, ? extends X> f) {
-			return this.builder.fromMap(f);
+			return ObjectInputValidator.WithArgumentsAndRest.of(
+					ObjectInputValidator.of(List.of(this.builder.d1.part(1), this.builder.d2.part(2)),
+							values -> f.apply((R1) values.get(0), (R2) values.get(1))),
+					this.builder.apply(f),
+					(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 		}
 
 		/**
 		 * Builds a {@link ObjectInputValidator} that reads the added arguments like
 		 * {@link #fromMap} and creates the result with the given function that can fail,
 		 * as {@link Arguments2ValidatorBuilder#flatFromMap} does.
+		 *
+		 * <p>
+		 * The returned validator also gives the validator of typed arguments of the same
+		 * schema with
+		 * {@link ObjectInputValidator.WithArgumentsAndRest#toArgumentsValidator()}, which
+		 * is what {@link #flatApply} builds with the same function.
 		 * @param <X> type of the result
 		 * @param f function that creates the result from the validated values or reports
 		 * violations
-		 * @return a new object input validator
+		 * @return a new object input validator that gives the validator of typed
+		 * arguments
 		 * @throws IllegalStateException as {@link #fromMap} does
 		 * @throws IllegalArgumentException as {@link #fromMap} does
 		 */
-		public <X extends @Nullable Object> ObjectInputValidator<X> flatFromMap(
+		public <X extends @Nullable Object> ObjectInputValidator.WithArgumentsAndRest<Arguments2Validator<A1, A2, X>, X> flatFromMap(
 				Function2<? super R1, ? super R2, ? extends Validated<? extends X>> f) {
-			return this.builder.flatFromMap(f);
+			return ObjectInputValidator.WithArgumentsAndRest.of(
+					ObjectInputValidator.flatOf(List.of(this.builder.d1.part(1), this.builder.d2.part(2)),
+							values -> f.apply((R1) values.get(0), (R2) values.get(1))),
+					this.builder.flatApply(f),
+					(validator, constraints) -> ArgumentsValidators.constrained(validator, constraints));
 		}
 
 		/**

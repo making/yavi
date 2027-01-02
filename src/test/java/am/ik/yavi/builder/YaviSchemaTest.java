@@ -614,6 +614,11 @@ class YaviSchemaTest {
 				"s._embedded(r._string(\"x\").optional().fromMapReversible()).optional()",
 				"s._rest().recover(Map.of()).fromMap().validate(Map.of())",
 				"r._rest(Yavi._integer()).fromMapReversible().toMap(Map.of())",
+				// the validator of a map gives the validator of typed arguments
+				"s._string(\"x\", c -> c.notBlank()).fromMap(x -> x).toArgumentsValidator().validate(\"x\")",
+				"s._string(\"x\", c -> c.notBlank()).fromMap(x -> x).rejectingUnknownProperties().toArgumentsValidator()",
+				"s._string(\"x\")._rest(Yavi._string(c -> c.notBlank())).fromMap((x, rest) -> x).toArgumentsValidator()",
+				"r._string(\"x\").fromMapReversible(x -> x, x -> x).rejectingUnknownProperties().toArgumentsValidator()",
 				// a view of the properties that are written is made narrower
 				"r._string(\"x\")._string(\"y\").fromMapReversible((x, y) -> x, x -> x, x -> x).including(\"x\")"
 						+ ".excluding(\"x\").toMap(\"a\")",

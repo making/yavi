@@ -25,6 +25,7 @@ YAVI 0.19 では次が加わりました。
 * 合成可能な可逆バリデータ: `Iso` は双方向の変換を一度だけ記述し、`andThen(ReversibleValueValidator)`、`compose(Iso)`、`map(Iso)` が可逆スキーマに必要な逆変換を保ちます。
 * 型による検証の振り分け: `ValueValidator.switchOn()` は代替案を順に試す代わりに実行時の型で型付きの値を検証し、`ValidatorBuilder.caseOf` はキャストなしでバリアント固有の制約を追加します。
 * 部分フォーカス: `at(key)` と `index(i)` は存在する場合にだけ Map またはリストの 1 つのエントリを検証します。すべてのエントリに規則を適用せず、違反のパスからキーやインデックスを失わず、`Presence` を返します。
+* ObjectInputValidator から取得する型付き引数のバリデータ: `fromMap(f)` が返すバリデータは `toArgumentsValidator()` で同じスキーマの `ArgumentsNValidator` も返すため、1 つのスキーマで Map と型付き引数の両方を検証できます。
 
 詳細は [0.19.0 の新機能](https://github.com/making/yavi/blob/develop/docs/NewFeatures_0.19.0.ja.md) を参照してください。
 

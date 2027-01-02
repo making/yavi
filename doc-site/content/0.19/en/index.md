@@ -25,6 +25,7 @@ YAVI 0.19 adds:
 * Composable reversible validators: `Iso` states a bidirectional conversion once, and `andThen(ReversibleValueValidator)`, `compose(Iso)` and `map(Iso)` keep the reverse that a reversible schema needs.
 * Type-dispatched validation: `ValueValidator.switchOn()` validates a typed value by its runtime type instead of trying alternatives, and `ValidatorBuilder.caseOf` adds variant-specific constraints without casts.
 * Partial focus: `at(key)` and `index(i)` validate one entry of a map or a list when it exists, without applying the rule to every entry or losing the key or index in the violation path, and return a `Presence`.
+* Typed arguments from an object input validator: the validator returned by `fromMap(f)` also gives the `ArgumentsNValidator` of the same schema with `toArgumentsValidator()`, so one schema validates a map and typed arguments.
 
 See [New features in 0.19.0](https://github.com/making/yavi/blob/develop/docs/NewFeatures_0.19.0.md) for the details.
 

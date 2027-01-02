@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
@@ -155,6 +156,27 @@ import org.jspecify.annotations.Nullable;
  * Map<String, @Nullable Object> map = validator.toMap(user); // {email=..., age=30, nickname=null}
  * }</pre>
  *
+ * <p>
+ * A validator built with {@code fromMap}, {@code flatFromMap} or {@code fromMap()} of the
+ * builders is a {@link WithArguments}: it also gives the validator of the same schema as
+ * typed arguments, which is what {@code apply} or {@code flatApply} of the builder
+ * builds. The validator of typed arguments is obtained with
+ * {@link WithArguments#toArgumentsValidator()}, and a schema with {@code _rest} is a
+ * {@link WithArgumentsAndRest}. A reversible one is a {@link Reversible.WithArguments},
+ * or a {@link Reversible.WithArgumentsAndRest} with {@code _rest}.
+ *
+ * <pre>{@code
+ * ObjectInputValidator.WithArguments<Arguments2Validator<String, Integer, User>, User> validator = Yavi
+ *     .schema()
+ *     ._string("email", c -> c.notBlank().email())
+ *     ._integer("age", c -> c.greaterThanOrEqual(0))
+ *     .fromMap(User::new);
+ *
+ * ObjectInputValidator<User> mapValidator = validator; // reads a Map
+ * Arguments2Validator<String, Integer, User> argsValidator = validator.toArgumentsValidator();
+ * Validated<User> validated = argsValidator.validate("jd@example.com", 30);
+ * }</pre>
+ *
  * @param <X> the type of the created object
  * @since 0.18.0
  * @see DiscriminatedUnionValidator
@@ -162,7 +184,7 @@ import org.jspecify.annotations.Nullable;
  * read from an input
  */
 public sealed class ObjectInputValidator<X extends @Nullable Object> implements
-		ValueValidator<Map<String, ? extends @Nullable Object>, X>permits ObjectInputValidator.IgnoringUnknown,ObjectInputValidator.Reversible {
+		ValueValidator<Map<String, ? extends @Nullable Object>, X>permits ObjectInputValidator.IgnoringUnknown,ObjectInputValidator.Reversible,ObjectInputValidator.WithArgumentsAndRest,ObjectInputValidator.WithArguments.Rejecting {
 
 	private final List<Part<?>> parts;
 
@@ -654,12 +676,18 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 	 * @param <X> the type of the created object
 	 * @since 0.18.0
 	 */
-	public static final class IgnoringUnknown<X extends @Nullable Object> extends ObjectInputValidator<X> {
+	public static sealed class IgnoringUnknown<X extends @Nullable Object> extends ObjectInputValidator<X> {
+
+		private IgnoringUnknown(List<Part<?>> parts,
+				Function<? super List<@Nullable Object>, ? extends Validated<? extends X>> mapper,
+				boolean rejectUnknownProperties, TargetConstraints<X> rules) {
+			super(parts, mapper, rejectUnknownProperties, rules);
+		}
 
 		private IgnoringUnknown(List<Part<?>> parts,
 				Function<? super List<@Nullable Object>, ? extends Validated<? extends X>> mapper,
 				TargetConstraints<X> rules) {
-			super(parts, mapper, false, rules);
+			this(parts, mapper, false, rules);
 		}
 
 		/**
@@ -689,6 +717,271 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 		public IgnoringUnknown<X> constraintOnTarget(Predicate<? super X> predicate, String name,
 				ViolationMessage violationMessage) {
 			return new IgnoringUnknown<>(super.parts, super.mapper, super.rules.and(predicate, name, violationMessage));
+		}
+
+	}
+
+	/**
+	 * A validator that reads the properties of an object from a map, as
+	 * {@link ObjectInputValidator} does, and that also gives the validator of the same
+	 * properties as typed arguments. This is what {@code fromMap}, {@code flatFromMap}
+	 * and {@code fromMap()} of the schema builders return:
+	 *
+	 * <pre>{@code
+	 * ObjectInputValidator.WithArguments<Arguments2Validator<String, Integer, User>, User> validator = Yavi
+	 *     .schema()
+	 *     ._string("email", c -> c.notBlank().email())
+	 *     ._integer("age", c -> c.greaterThanOrEqual(0))
+	 *     .fromMap(User::new);
+	 *
+	 * ObjectInputValidator<User> mapValidator = validator; // reads a Map
+	 * Arguments2Validator<String, Integer, User> argsValidator = validator.toArgumentsValidator();
+	 * Validated<User> validated = argsValidator.validate("jd@example.com", 30);
+	 * }</pre>
+	 *
+	 * <p>
+	 * {@link #toArgumentsValidator()} returns the validator that the builder creates with
+	 * {@code apply}, or with {@code flatApply} for {@code flatFromMap}: the arguments are
+	 * validated as the properties are, with the same constraints, names and modifiers.
+	 * The validator is kept when {@link #constraintOnTarget} or
+	 * {@link #rejectingUnknownProperties()} is called.
+	 *
+	 * @param <T> the type of the validator of typed arguments, such as
+	 * {@code Arguments2Validator<String, Integer, X>}
+	 * @param <X> the type of the created object
+	 * @since 0.19.0
+	 */
+	public static final class WithArguments<T, X extends @Nullable Object> extends IgnoringUnknown<X> {
+
+		private final T base;
+
+		private final T arguments;
+
+		private final BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain;
+
+		private WithArguments(List<Part<?>> parts,
+				Function<? super List<@Nullable Object>, ? extends Validated<? extends X>> mapper,
+				boolean rejectUnknownProperties, TargetConstraints<X> rules, T base, T arguments,
+				BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain) {
+			super(parts, mapper, rejectUnknownProperties, rules);
+			this.base = base;
+			this.arguments = arguments;
+			this.constrain = constrain;
+		}
+
+		/**
+		 * Returns a validator that reads the properties of the given validator from a map
+		 * and validates the same arguments as the given validator when they are given as
+		 * typed arguments.
+		 * @param validator the validator that reads the properties from a map, which this
+		 * validator works as
+		 * @param arguments the validator of the typed arguments
+		 * @param constrain returns the validator of typed arguments with the given rules,
+		 * such as {@code ArgumentsValidators::constrained}, which this validator applies
+		 * when a rule is added with {@link #constraintOnTarget}
+		 * @param <T> the type of the validator of typed arguments
+		 * @param <X> the type of the created object
+		 * @return a new object input validator that gives the validator of typed
+		 * arguments
+		 * @since 0.19.0
+		 */
+		public static <T, X extends @Nullable Object> WithArguments<T, X> of(IgnoringUnknown<X> validator, T arguments,
+				BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain) {
+			return new WithArguments<>(validator.parts(), validator.mapper(), validator.rejectsUnknownProperties(),
+					validator.rules(), arguments, arguments, constrain);
+		}
+
+		/**
+		 * Returns the validator of typed arguments of the same schema, which is what
+		 * {@code apply} of the builder creates with the function that creates the object.
+		 * @return the validator of typed arguments
+		 */
+		public T toArgumentsValidator() {
+			return this.arguments;
+		}
+
+		/**
+		 * Returns a validator that rejects unknown properties, as
+		 * {@link IgnoringUnknown#rejectingUnknownProperties()} states, and still gives
+		 * the validator of typed arguments.
+		 * @return a validator that rejects unknown properties
+		 * @throws IllegalStateException as
+		 * {@link IgnoringUnknown#rejectingUnknownProperties()} does
+		 */
+		@Override
+		public Rejecting<T, X> rejectingUnknownProperties() {
+			return new Rejecting<>(this.parts(), this.mapper(), this.rules(), this.base, this.arguments,
+					this.constrain);
+		}
+
+		/**
+		 * Returns a validator with the additional rule on the created object, as
+		 * {@link IgnoringUnknown#constraintOnTarget} states. The rule is checked by the
+		 * validator of the map and by the validator of typed arguments.
+		 * @param predicate the rule that the created object must satisfy
+		 * @param name the name of the reported violation
+		 * @param violationMessage the message key and the default message format of the
+		 * reported violation
+		 * @return a validator with the additional rule
+		 */
+		@Override
+		public WithArguments<T, X> constraintOnTarget(Predicate<? super X> predicate, String name,
+				ViolationMessage violationMessage) {
+			final TargetConstraints<X> rules = this.rules().and(predicate, name, violationMessage);
+			return new WithArguments<>(this.parts(), this.mapper(), this.rejectsUnknownProperties(), rules, this.base,
+					this.constrain.apply(this.base, rules), this.constrain);
+		}
+
+		/**
+		 * A validator that rejects the keys of the input map that no property is defined
+		 * for, as {@link IgnoringUnknown#rejectingUnknownProperties()} returns, and that
+		 * still gives the validator of typed arguments.
+		 *
+		 * @param <T> the type of the validator of typed arguments
+		 * @param <X> the type of the created object
+		 * @since 0.19.0
+		 */
+		public static final class Rejecting<T, X extends @Nullable Object> extends ObjectInputValidator<X> {
+
+			private final T base;
+
+			private final T arguments;
+
+			private final BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain;
+
+			private Rejecting(List<Part<?>> parts,
+					Function<? super List<@Nullable Object>, ? extends Validated<? extends X>> mapper,
+					TargetConstraints<X> rules, T base, T arguments,
+					BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain) {
+				super(parts, mapper, true, rules);
+				this.base = base;
+				this.arguments = arguments;
+				this.constrain = constrain;
+			}
+
+			/**
+			 * Returns the validator of typed arguments of the same schema, which is what
+			 * {@code apply} of the builder creates with the function that creates the
+			 * object.
+			 * @return the validator of typed arguments
+			 */
+			public T toArgumentsValidator() {
+				return this.arguments;
+			}
+
+			/**
+			 * Returns a validator with the additional rule on the created object, as
+			 * {@link ValueValidator#constraintOnTarget} states. The rule is checked by
+			 * the validator of the map and by the validator of typed arguments.
+			 * @param predicate the rule that the created object must satisfy
+			 * @param name the name of the reported violation
+			 * @param violationMessage the message key and the default message format of
+			 * the reported violation
+			 * @return a validator with the additional rule
+			 */
+			@Override
+			public Rejecting<T, X> constraintOnTarget(Predicate<? super X> predicate, String name,
+					ViolationMessage violationMessage) {
+				final TargetConstraints<X> rules = this.rules().and(predicate, name, violationMessage);
+				return new Rejecting<>(this.parts(), this.mapper(), rules, this.base,
+						this.constrain.apply(this.base, rules), this.constrain);
+			}
+
+		}
+
+	}
+
+	/**
+	 * A validator that reads the properties of an object from a map, as
+	 * {@link ObjectInputValidator} does, and that also gives the validator of the same
+	 * properties as typed arguments, for a schema that reads the rest of the properties
+	 * with {@code _rest}. This is what {@code fromMap} and {@code flatFromMap} of the
+	 * builders return after {@code _rest}:
+	 *
+	 * <pre>{@code
+	 * ObjectInputValidator.WithArgumentsAndRest<Arguments2Validator<String, Map<String, String>, User>, User> validator = Yavi
+	 *     .schema()
+	 *     ._string("name", c -> c.notBlank())
+	 *     ._rest(Yavi._string(c -> c.notBlank()))
+	 *     .fromMap(User::new);
+	 *
+	 * Arguments2Validator<String, Map<String, String>, User> argsValidator = validator.toArgumentsValidator();
+	 * }</pre>
+	 *
+	 * <p>
+	 * No key is unknown to a schema with {@code _rest}, so the validator has no
+	 * {@link IgnoringUnknown#rejectingUnknownProperties()}.
+	 *
+	 * @param <T> the type of the validator of typed arguments, such as
+	 * {@code Arguments2Validator<String, Map<String, String>, X>}
+	 * @param <X> the type of the created object
+	 * @since 0.19.0
+	 */
+	public static final class WithArgumentsAndRest<T, X extends @Nullable Object> extends ObjectInputValidator<X> {
+
+		private final T base;
+
+		private final T arguments;
+
+		private final BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain;
+
+		private WithArgumentsAndRest(List<Part<?>> parts,
+				Function<? super List<@Nullable Object>, ? extends Validated<? extends X>> mapper,
+				boolean rejectUnknownProperties, TargetConstraints<X> rules, T base, T arguments,
+				BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain) {
+			super(parts, mapper, rejectUnknownProperties, rules);
+			this.base = base;
+			this.arguments = arguments;
+			this.constrain = constrain;
+		}
+
+		/**
+		 * Returns a validator that reads the properties of the given validator from a map
+		 * and validates the same arguments as the given validator when they are given as
+		 * typed arguments.
+		 * @param validator the validator that reads the properties from a map, which this
+		 * validator works as
+		 * @param arguments the validator of the typed arguments
+		 * @param constrain returns the validator of typed arguments with the given rules,
+		 * such as {@code ArgumentsValidators::constrained}, which this validator applies
+		 * when a rule is added with {@link #constraintOnTarget}
+		 * @param <T> the type of the validator of typed arguments
+		 * @param <X> the type of the created object
+		 * @return a new object input validator that gives the validator of typed
+		 * arguments
+		 * @since 0.19.0
+		 */
+		public static <T, X extends @Nullable Object> WithArgumentsAndRest<T, X> of(ObjectInputValidator<X> validator,
+				T arguments, BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain) {
+			return new WithArgumentsAndRest<>(validator.parts(), validator.mapper(),
+					validator.rejectsUnknownProperties(), validator.rules(), arguments, arguments, constrain);
+		}
+
+		/**
+		 * Returns the validator of typed arguments of the same schema, which is what
+		 * {@code apply} of the builder creates with the function that creates the object.
+		 * @return the validator of typed arguments
+		 */
+		public T toArgumentsValidator() {
+			return this.arguments;
+		}
+
+		/**
+		 * Returns a validator with the additional rule on the created object, as
+		 * {@link ValueValidator#constraintOnTarget} states. The rule is checked by the
+		 * validator of the map and by the validator of typed arguments.
+		 * @param predicate the rule that the created object must satisfy
+		 * @param name the name of the reported violation
+		 * @param violationMessage the message key and the default message format of the
+		 * reported violation
+		 * @return a validator with the additional rule
+		 */
+		@Override
+		public WithArgumentsAndRest<T, X> constraintOnTarget(Predicate<? super X> predicate, String name,
+				ViolationMessage violationMessage) {
+			final TargetConstraints<X> rules = this.rules().and(predicate, name, violationMessage);
+			return new WithArgumentsAndRest<>(this.parts(), this.mapper(), this.rejectsUnknownProperties(), rules,
+					this.base, this.constrain.apply(this.base, rules), this.constrain);
 		}
 
 	}
@@ -1027,12 +1320,18 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 		 * @param <X> the type of the created object
 		 * @since 0.18.0
 		 */
-		public static final class IgnoringUnknown<X> extends Reversible<X> {
+		public static sealed class IgnoringUnknown<X> extends Reversible<X> {
+
+			private IgnoringUnknown(List<ReversiblePart<? super X, ?>> written,
+					Function<? super List<@Nullable Object>, ? extends Validated<? extends X>> mapper,
+					boolean rejectUnknownProperties, TargetConstraints<X> rules) {
+				super(written, mapper, rejectUnknownProperties, rules);
+			}
 
 			private IgnoringUnknown(List<ReversiblePart<? super X, ?>> written,
 					Function<? super List<@Nullable Object>, ? extends Validated<? extends X>> mapper,
 					TargetConstraints<X> rules) {
-				super(written, mapper, false, rules);
+				this(written, mapper, false, rules);
 			}
 
 			/**
@@ -1065,6 +1364,274 @@ public sealed class ObjectInputValidator<X extends @Nullable Object> implements
 					ViolationMessage violationMessage) {
 				return new IgnoringUnknown<>(this.written(), this.mapper(),
 						this.rules().and(predicate, name, violationMessage));
+			}
+
+		}
+
+		/**
+		 * A validator that writes an object back as the map that it reads the object
+		 * from, as {@link Reversible} does, and that also gives the validator of the same
+		 * properties as typed arguments. This is what {@code fromMapReversible},
+		 * {@code flatFromMapReversible} and {@code fromMapReversible()} of the schema
+		 * builders return:
+		 *
+		 * <pre>{@code
+		 * ObjectInputValidator.Reversible.WithArguments<Arguments2Validator<String, Integer, User>, User> validator = Yavi
+		 *     .reversibleSchema()
+		 *     ._string("email", c -> c.notBlank().email())
+		 *     ._integer("age", c -> c.greaterThanOrEqual(0))
+		 *     .fromMapReversible(User::new, User::email, User::age);
+		 *
+		 * ObjectInputValidator.Reversible<User> mapValidator = validator; // reads and writes a Map
+		 * Arguments2Validator<String, Integer, User> argsValidator = validator.toArgumentsValidator();
+		 * }</pre>
+		 *
+		 * <p>
+		 * {@link #toArgumentsValidator()} returns the validator that the builder creates
+		 * with {@code apply}, or with {@code flatApply} for
+		 * {@code flatFromMapReversible}: the arguments are validated as the properties
+		 * are, with the same constraints, names and modifiers. The validator is kept when
+		 * {@link #constraintOnTarget} or {@link #rejectingUnknownProperties()} is called.
+		 *
+		 * @param <T> the type of the validator of typed arguments, such as
+		 * {@code Arguments2Validator<String, Integer, X>}
+		 * @param <X> the type of the created object
+		 * @since 0.19.0
+		 */
+		public static final class WithArguments<T, X extends @Nullable Object> extends IgnoringUnknown<X> {
+
+			private final T base;
+
+			private final T arguments;
+
+			private final BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain;
+
+			private WithArguments(List<ReversiblePart<? super X, ?>> written,
+					Function<? super List<@Nullable Object>, ? extends Validated<? extends X>> mapper,
+					boolean rejectUnknownProperties, TargetConstraints<X> rules, T base, T arguments,
+					BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain) {
+				super(written, mapper, rejectUnknownProperties, rules);
+				this.base = base;
+				this.arguments = arguments;
+				this.constrain = constrain;
+			}
+
+			/**
+			 * Returns a validator that reads and writes the properties of the given
+			 * validator and validates the same arguments as the given validator when they
+			 * are given as typed arguments.
+			 * @param validator the validator that reads the properties from a map, which
+			 * this validator works as
+			 * @param arguments the validator of the typed arguments
+			 * @param constrain returns the validator of typed arguments with the given
+			 * rules, such as {@code ArgumentsValidators::constrained}, which this
+			 * validator applies when a rule is added with {@link #constraintOnTarget}
+			 * @param <T> the type of the validator of typed arguments
+			 * @param <X> the type of the created object
+			 * @return a new object input validator that gives the validator of typed
+			 * arguments
+			 * @since 0.19.0
+			 */
+			public static <T, X extends @Nullable Object> WithArguments<T, X> of(IgnoringUnknown<X> validator,
+					T arguments, BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain) {
+				return new WithArguments<>(validator.written(), validator.mapper(),
+						validator.rejectsUnknownProperties(), validator.rules(), arguments, arguments, constrain);
+			}
+
+			/**
+			 * Returns the validator of typed arguments of the same schema, which is what
+			 * {@code apply} of the builder creates with the function that creates the
+			 * object.
+			 * @return the validator of typed arguments
+			 */
+			public T toArgumentsValidator() {
+				return this.arguments;
+			}
+
+			/**
+			 * Returns a validator that rejects unknown properties, as
+			 * {@link IgnoringUnknown#rejectingUnknownProperties()} states, and still
+			 * gives the validator of typed arguments.
+			 * @return a validator that rejects unknown properties
+			 * @throws IllegalStateException as
+			 * {@link IgnoringUnknown#rejectingUnknownProperties()} does
+			 */
+			@Override
+			public Rejecting<T, X> rejectingUnknownProperties() {
+				return new Rejecting<>(this.written(), this.mapper(), this.rules(), this.base, this.arguments,
+						this.constrain);
+			}
+
+			/**
+			 * Returns a validator with the additional rule on the created object, as
+			 * {@link IgnoringUnknown#constraintOnTarget} states. The rule is checked by
+			 * the validator of the map and by the validator of typed arguments.
+			 * @param predicate the rule that the created object must satisfy
+			 * @param name the name of the reported violation
+			 * @param violationMessage the message key and the default message format of
+			 * the reported violation
+			 * @return a validator with the additional rule
+			 */
+			@Override
+			public WithArguments<T, X> constraintOnTarget(Predicate<? super X> predicate, String name,
+					ViolationMessage violationMessage) {
+				final TargetConstraints<X> rules = this.rules().and(predicate, name, violationMessage);
+				return new WithArguments<>(this.written(), this.mapper(), this.rejectsUnknownProperties(), rules,
+						this.base, this.constrain.apply(this.base, rules), this.constrain);
+			}
+
+			/**
+			 * A validator that rejects the keys of the input map that no property is
+			 * defined for, as {@link IgnoringUnknown#rejectingUnknownProperties()}
+			 * returns, and that still writes the object back and gives the validator of
+			 * typed arguments.
+			 *
+			 * @param <T> the type of the validator of typed arguments
+			 * @param <X> the type of the created object
+			 * @since 0.19.0
+			 */
+			public static final class Rejecting<T, X extends @Nullable Object> extends Reversible<X> {
+
+				private final T base;
+
+				private final T arguments;
+
+				private final BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain;
+
+				private Rejecting(List<ReversiblePart<? super X, ?>> written,
+						Function<? super List<@Nullable Object>, ? extends Validated<? extends X>> mapper,
+						TargetConstraints<X> rules, T base, T arguments,
+						BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain) {
+					super(written, mapper, true, rules);
+					this.base = base;
+					this.arguments = arguments;
+					this.constrain = constrain;
+				}
+
+				/**
+				 * Returns the validator of typed arguments of the same schema, which is
+				 * what {@code apply} of the builder creates with the function that
+				 * creates the object.
+				 * @return the validator of typed arguments
+				 */
+				public T toArgumentsValidator() {
+					return this.arguments;
+				}
+
+				/**
+				 * Returns a validator with the additional rule on the created object, as
+				 * {@link ValueValidator#constraintOnTarget} states. The rule is checked
+				 * by the validator of the map and by the validator of typed arguments.
+				 * @param predicate the rule that the created object must satisfy
+				 * @param name the name of the reported violation
+				 * @param violationMessage the message key and the default message format
+				 * of the reported violation
+				 * @return a validator with the additional rule
+				 */
+				@Override
+				public Rejecting<T, X> constraintOnTarget(Predicate<? super X> predicate, String name,
+						ViolationMessage violationMessage) {
+					final TargetConstraints<X> rules = this.rules().and(predicate, name, violationMessage);
+					return new Rejecting<>(this.written(), this.mapper(), rules, this.base,
+							this.constrain.apply(this.base, rules), this.constrain);
+				}
+
+			}
+
+		}
+
+		/**
+		 * A validator that writes an object back as the map that it reads the object
+		 * from, as {@link Reversible} does, and that also gives the validator of the same
+		 * properties as typed arguments, for a schema that reads the rest of the
+		 * properties with {@code _rest}. This is what {@code fromMapReversible} and
+		 * {@code flatFromMapReversible} of the builders return after {@code _rest}:
+		 *
+		 * <pre>{@code
+		 * ObjectInputValidator.Reversible.WithArgumentsAndRest<Arguments2Validator<String, Map<String, String>, User>, User> validator = Yavi
+		 *     .reversibleSchema()
+		 *     ._string("name", c -> c.notBlank())
+		 *     ._rest(Yavi._string(c -> c.notBlank()))
+		 *     .fromMapReversible(User::new, User::name, User::rest);
+		 *
+		 * Arguments2Validator<String, Map<String, String>, User> argsValidator = validator.toArgumentsValidator();
+		 * }</pre>
+		 *
+		 * <p>
+		 * No key is unknown to a schema with {@code _rest}, so the validator has no
+		 * {@link IgnoringUnknown#rejectingUnknownProperties()}.
+		 *
+		 * @param <T> the type of the validator of typed arguments, such as
+		 * {@code Arguments2Validator<String, Map<String, String>, X>}
+		 * @param <X> the type of the created object
+		 * @since 0.19.0
+		 */
+		public static final class WithArgumentsAndRest<T, X extends @Nullable Object> extends Reversible<X> {
+
+			private final T base;
+
+			private final T arguments;
+
+			private final BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain;
+
+			private WithArgumentsAndRest(List<ReversiblePart<? super X, ?>> written,
+					Function<? super List<@Nullable Object>, ? extends Validated<? extends X>> mapper,
+					boolean rejectUnknownProperties, TargetConstraints<X> rules, T base, T arguments,
+					BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain) {
+				super(written, mapper, rejectUnknownProperties, rules);
+				this.base = base;
+				this.arguments = arguments;
+				this.constrain = constrain;
+			}
+
+			/**
+			 * Returns a validator that reads and writes the properties of the given
+			 * validator and validates the same arguments as the given validator when they
+			 * are given as typed arguments.
+			 * @param validator the validator that reads the properties from a map, which
+			 * this validator works as
+			 * @param arguments the validator of the typed arguments
+			 * @param constrain returns the validator of typed arguments with the given
+			 * rules, such as {@code ArgumentsValidators::constrained}, which this
+			 * validator applies when a rule is added with {@link #constraintOnTarget}
+			 * @param <T> the type of the validator of typed arguments
+			 * @param <X> the type of the created object
+			 * @return a new object input validator that gives the validator of typed
+			 * arguments
+			 * @since 0.19.0
+			 */
+			public static <T, X extends @Nullable Object> WithArgumentsAndRest<T, X> of(Reversible<X> validator,
+					T arguments, BiFunction<? super T, ? super TargetConstraints<X>, ? extends T> constrain) {
+				return new WithArgumentsAndRest<>(validator.written(), validator.mapper(),
+						validator.rejectsUnknownProperties(), validator.rules(), arguments, arguments, constrain);
+			}
+
+			/**
+			 * Returns the validator of typed arguments of the same schema, which is what
+			 * {@code apply} of the builder creates with the function that creates the
+			 * object.
+			 * @return the validator of typed arguments
+			 */
+			public T toArgumentsValidator() {
+				return this.arguments;
+			}
+
+			/**
+			 * Returns a validator with the additional rule on the created object, as
+			 * {@link ValueValidator#constraintOnTarget} states. The rule is checked by
+			 * the validator of the map and by the validator of typed arguments.
+			 * @param predicate the rule that the created object must satisfy
+			 * @param name the name of the reported violation
+			 * @param violationMessage the message key and the default message format of
+			 * the reported violation
+			 * @return a validator with the additional rule
+			 */
+			@Override
+			public WithArgumentsAndRest<T, X> constraintOnTarget(Predicate<? super X> predicate, String name,
+					ViolationMessage violationMessage) {
+				final TargetConstraints<X> rules = this.rules().and(predicate, name, violationMessage);
+				return new WithArgumentsAndRest<>(this.written(), this.mapper(), this.rejectsUnknownProperties(), rules,
+						this.base, this.constrain.apply(this.base, rules), this.constrain);
 			}
 
 		}

@@ -44,7 +44,22 @@ The function is applied only when every argument is valid. It is given neither t
 | A `Map<String, Object>`, a JSON tree, request parameters | `fromMap(f)` | `ObjectInputValidator<X>` |
 | Values that already have their types | `apply(f)` | `ArgumentsNValidator<A1, ..., AN, X>` |
 
-Use `apply` when the caller already has the values as Java objects, such as a method that takes several parameters, and `fromMap` when the input is untyped. The same schema cannot be used with both endings at once; build two validators from the same property definitions.
+Use `apply` when the caller already has the values as Java objects, such as a method that takes several parameters, and `fromMap` when the input is untyped.
+
+`fromMap(f)` returns an `ObjectInputValidator.WithArguments`, which is an `ObjectInputValidator` and also gives the `ArgumentsNValidator` of the same schema with `toArgumentsValidator()`. One schema validates both inputs:
+
+```java
+ObjectInputValidator.WithArguments<Arguments2Validator<String, Integer, Car>, Car> schema = Yavi
+        .schema()
+        ._string("manufacturer", c -> c.notBlank())
+        ._integer("seatCount", c -> c.greaterThanOrEqual(2))
+        .fromMap(Car::new);
+
+ObjectInputValidator<Car> mapValidator = schema; // reads a Map
+Arguments2Validator<String, Integer, Car> argsValidator = schema.toArgumentsValidator();
+```
+
+`toArgumentsValidator()` returns the validator that `apply(f)` builds with the same function: the arguments are validated as the properties are, with the same constraints, names and modifiers. `flatFromMap(f)` gives what `flatApply` builds, `fromMapReversible(...)` what `apply` builds, and `constraintOnTarget` and `rejectingUnknownProperties()` keep the validator of typed arguments. A schema with `_rest` returns an `ObjectInputValidator.WithArgumentsAndRest`, which also has `toArgumentsValidator()`. A validator of one property built with `fromMap()` gives an `Arguments1Validator` (a `ValueValidator`), so a small schema is usable as a part of another schema, for example `_object("password", passwordSchema.toArgumentsValidator())`.
 
 ## Embedded and rest arguments
 
