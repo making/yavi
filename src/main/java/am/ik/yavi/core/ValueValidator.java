@@ -15,6 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
@@ -444,6 +445,58 @@ public interface ValueValidator<T, X extends @Nullable Object> {
 	}
 
 	/**
+	 * Returns the untyped counterpart of a validator of a map that focuses on one key:
+	 * the node must be an object of the reader, and the value of the key is validated
+	 * with the untyped counterpart of the given validator when the object has the key.
+	 */
+	private static <N, T, X extends @Nullable Object> ValueValidator<N, Presence<X>> untypedAt(InputReader<N> reader,
+			ValueValidator<T, X> validator, String key) {
+		final ValueValidator<N, X> present = validator.readingWith(reader);
+		return described((node, locale, constraintContext) -> {
+			final N object = UntypedInput.orNull(reader, node);
+			if (object != null && !reader.isObject(object)) {
+				return Validated.failureWith(UntypedInput.mismatch("object", reader, object, locale));
+			}
+			if (object == null || !reader.hasProperty(object, key)) {
+				return Validated.successWith(Presence.<X>absent());
+			}
+			return focused(present.validate(UntypedInput.orNull(reader, reader.property(object, key)), locale,
+					constraintContext), violation -> violation.prefixed(key));
+		}, () -> new ValueDescription.Optional(new ValueDescription.Properties(
+				List.of(new ValueDescription.Property(key, validator.description())), null), null),
+				other -> untypedAt(other, validator, key));
+	}
+
+	/**
+	 * Returns the untyped counterpart of a validator of a list that focuses on one
+	 * element: the node must be an array of the reader, and the element at the index is
+	 * validated with the untyped counterpart of the given validator when the array has
+	 * it.
+	 */
+	private static <N, T, X extends @Nullable Object> ValueValidator<N, Presence<X>> untypedIndex(InputReader<N> reader,
+			ValueValidator<T, X> validator, int index) {
+		final ValueValidator<N, X> element = validator.readingWith(reader);
+		return described((node, locale, constraintContext) -> {
+			final N array = UntypedInput.orNull(reader, node);
+			if (array != null && !reader.isArray(array)) {
+				return Validated.failureWith(UntypedInput.mismatch("array", reader, array, locale));
+			}
+			if (array == null) {
+				return Validated.successWith(Presence.<X>absent());
+			}
+			int position = 0;
+			for (N value : reader.elements(array)) {
+				if (position++ == index) {
+					return focused(element.validate(UntypedInput.orNull(reader, value), locale, constraintContext),
+							violation -> violation.prefixed(index));
+				}
+			}
+			return Validated.successWith(Presence.<X>absent());
+		}, () -> new ValueDescription.Elements(new ValueDescription.Unknown()),
+				other -> untypedIndex(other, validator, index));
+	}
+
+	/**
 	 * Returns the untyped counterpart of a validator of optionals: the value of the node
 	 * must be an {@link Optional}, whose content is validated with the untyped
 	 * counterpart of the given validator.
@@ -744,6 +797,128 @@ public interface ValueValidator<T, X extends @Nullable Object> {
 			}
 			violations.add(located);
 		}
+		return Validated.failureWith(violations);
+	}
+
+	/**
+	 * Returns a validator that focuses on the value of the given key of an input map and
+	 * validates it with this validator only when the key is present, as an optional
+	 * focus. A {@code null} map is treated like an empty map, and a map that does not
+	 * contain the key validates successfully with {@link Presence#absent()}. When the key
+	 * is present, its value (which may be {@code null}) is validated with this validator
+	 * and the validated value is returned as a {@link Presence}: a present {@code null}
+	 * is {@link Presence#presentNull()}. On failure, every violation is located under the
+	 * key: the flat name is the key joined with the violation name (for example
+	 * {@code admin.email}) and the structured path starts with
+	 * {@link PathSegment.Property} of the key.
+	 *
+	 * <p>
+	 * With an untyped input ({@link #readingWith(InputReader)}), a {@code null} node is
+	 * absent and a node that is not an object fails with {@code object.type} as one that
+	 * is not of type {@code object}. Whether the object has the property is told with
+	 * {@link InputReader#hasProperty(Object, String)}, so a property that is present with
+	 * a {@code null} value is validated as {@code null}; an absent property validates
+	 * successfully with {@link Presence#absent()}.
+	 *
+	 * <p>
+	 * The {@linkplain #description() description} is an optional object with the property
+	 * {@code key} described by this validator and no other property read. The standard
+	 * combinators, such as {@link #named(String)}, {@link #prefixed(String)},
+	 * {@link #formattingWith} and {@link #preprocess(Function)}, work as they do for
+	 * {@link #liftMap()}. The result is a plain {@link ValueValidator} and is not
+	 * reversible, even when this validator is a {@link ReversibleValueValidator}: a focus
+	 * cannot reconstruct the whole map.
+	 *
+	 * <pre>{@code
+	 * ValueValidator<Map<String, ? extends @Nullable String>, Presence<String>> admin = Yavi
+	 *     ._string("email", c -> c.notBlank().email())
+	 *     .at("admin");
+	 * admin.validated(Map.of("admin", "taro@example.com")); // Presence.of("taro@example.com")
+	 * admin.validated(Map.of()); // Presence.absent()
+	 * }</pre>
+	 * @param key the key of the property to focus on
+	 * @return a validator that validates the value of the key when it is present
+	 * @throws NullPointerException if {@code key} is {@code null}
+	 * @since 0.19.0
+	 * @see #index(int)
+	 */
+	default ValueValidator<Map<String, ? extends @Nullable T>, Presence<X>> at(String key) {
+		Objects.requireNonNull(key, "'key' must not be null.");
+		return described((values, locale, constraintContext) -> {
+			if (values == null || !values.containsKey(key)) {
+				return Validated.successWith(Presence.<X>absent());
+			}
+			return focused(this.validate(values.get(key), locale, constraintContext),
+					violation -> violation.prefixed(key));
+		}, () -> new ValueDescription.Optional(
+				new ValueDescription.Properties(List.of(new ValueDescription.Property(key, this.description())), null),
+				null), reader -> untypedAt(reader, this, key));
+	}
+
+	/**
+	 * Returns a validator that focuses on the element at the given index of an input list
+	 * and validates it with this validator only when the list has such an element, as an
+	 * optional focus. A {@code null} list is treated like an empty list, and an index out
+	 * of bounds validates successfully with {@link Presence#absent()}. When the list has
+	 * the element, it (which may be {@code null}) is validated with this validator and
+	 * the validated value is returned as a {@link Presence}: a present {@code null} is
+	 * {@link Presence#presentNull()}. On failure, every violation is located under the
+	 * index: the flat name is {@code [index]} joined with the violation name (for example
+	 * {@code [2].email}) and the structured path starts with {@link PathSegment.Index}.
+	 *
+	 * <p>
+	 * With an untyped input ({@link #readingWith(InputReader)}), a {@code null} node is
+	 * absent and a node that is not an array fails with {@code object.type} as one that
+	 * is not of type {@code array}. The elements are read with
+	 * {@link InputReader#elements(Object)} up to the index; an array that has no such
+	 * element validates successfully with {@link Presence#absent()}.
+	 *
+	 * <p>
+	 * The {@linkplain #description() description} is an array whose elements are not
+	 * described, as the focus is one element. The standard combinators, such as
+	 * {@link #named(String)}, {@link #prefixed(String)}, {@link #formattingWith} and
+	 * {@link #preprocess(Function)}, work as they do for {@link #liftList()}. The result
+	 * is a plain {@link ValueValidator} and is not reversible, even when this validator
+	 * is a {@link ReversibleValueValidator}: a focus cannot reconstruct the whole list.
+	 *
+	 * <pre>{@code
+	 * ValueValidator<List<? extends @Nullable String>, Presence<String>> third = Yavi
+	 *     ._string("email", c -> c.notBlank().email())
+	 *     .index(2);
+	 * third.validated(List.of("a@example.com", "b@example.com", "c@example.com")); // Presence.of("c@example.com")
+	 * third.validated(List.of("a@example.com")); // Presence.absent()
+	 * }</pre>
+	 * @param index the zero-based index of the element to focus on
+	 * @return a validator that validates the element at the index when it is present
+	 * @throws IllegalArgumentException if {@code index} is negative
+	 * @since 0.19.0
+	 * @see #at(String)
+	 */
+	default ValueValidator<List<? extends @Nullable T>, Presence<X>> index(int index) {
+		if (index < 0) {
+			throw new IllegalArgumentException("'index' must not be negative.");
+		}
+		return described((values, locale, constraintContext) -> {
+			if (values == null || index >= values.size()) {
+				return Validated.successWith(Presence.<X>absent());
+			}
+			return focused(this.validate(values.get(index), locale, constraintContext),
+					violation -> violation.prefixed(index));
+		}, () -> new ValueDescription.Elements(new ValueDescription.Unknown()),
+				reader -> untypedIndex(reader, this, index));
+	}
+
+	/**
+	 * Returns the validated value as a present value, or the violations of the focused
+	 * value located under the key or the index.
+	 */
+	private static <X extends @Nullable Object> Validated<Presence<X>> focused(Validated<X> validated,
+			Function<ConstraintViolation, ConstraintViolation> located) {
+		if (validated.isValid()) {
+			return Validated.successWith(Presence.ofNullable(validated.value()));
+		}
+		final List<ConstraintViolation> violations = new ArrayList<>(validated.errors().size());
+		validated.errors().forEach(violation -> violations.add(located.apply(violation)));
 		return Validated.failureWith(violations);
 	}
 

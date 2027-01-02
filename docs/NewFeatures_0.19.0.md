@@ -1,11 +1,13 @@
 # New features in 0.19.0
 
 YAVI 0.19.0 adds composable, typed, read-only property paths to `ConstraintMeta`,
-composable reversible validators and type-dispatched validation.
+composable reversible validators, type-dispatched validation and partial focus into maps
+and lists.
 
 * [Composable property paths](#composable-property-paths)
 * [Composable reversible validators](#composable-reversible-validators)
 * [Type-dispatched validation](#type-dispatched-validation)
+* [Partial focus into maps and lists](#partial-focus-into-maps-and-lists)
 
 ## Composable property paths
 
@@ -136,3 +138,51 @@ Validator<Payment> validator = ValidatorBuilder.<Payment>of()
   selected by a discriminator.
 * The standard combinators (`named`, `prefixed`, `andThen`, `map`, `optional`, `nullable`,
   the `lift*` methods, ...) work on a switch.
+
+## Partial focus into maps and lists
+
+`at(key)` focuses on one value of a map and `index(index)` on one element of a list, as an
+optional (partial) focus. The focused value is validated only when it exists; otherwise
+the validator succeeds with `Presence.absent()`. The `Presence` tells an absent entry or
+element from a present `null`, and violations are located under the key or the index.
+
+```java
+StringValidator<String> email = Yavi._string("email", c -> c.notBlank().email());
+ValueValidator<Map<String, ? extends @Nullable String>, Presence<String>> admin = email.at("admin");
+ValueValidator<List<? extends @Nullable String>, Presence<String>> third = email.index(2);
+
+admin.validated(Map.of("admin", "taro@example.com")); // Presence.of("taro@example.com")
+admin.validated(Map.of()); // Presence.absent()
+admin.validate(Map.of("admin", " ")).errors().get(0).name(); // "admin.email"
+admin.validate(Map.of("admin", " ")).errors().get(0).path(); // [Property("admin"), Property("email")]
+
+third.validated(List.of("a@example.com", "b@example.com", "c@example.com")); // Presence.of("c@example.com")
+third.validated(List.of("a@example.com")); // Presence.absent()
+third.validate(List.of("a@example.com", "b@example.com", " ")).errors().get(0).name(); // "[2].email"
+third.validate(List.of("a@example.com", "b@example.com", " ")).errors().get(0).path(); // [Index(2), Property("email")]
+```
+
+An untyped object node or array read with `readingWith(...)` (or `untyped()`) is focused
+the same way, and `readingWith(...)` reports a node that is not an object or an array with
+`object.type`:
+
+```java
+ValueValidator<Object, Presence<String>> untyped = Yavi._string("email", c -> c.notBlank().email())
+        .index(2)
+        .untyped();
+untyped.validated(List.of("a@example.com", "b@example.com", "c@example.com")); // Presence.of("c@example.com")
+untyped.validated(List.of("a@example.com")); // Presence.absent()
+untyped.validate(List.of("a@example.com", "b@example.com", " ")).errors().get(0).name(); // "[2].email"
+```
+
+* `at` prefixes violations with the key (`admin.email`, path
+  `[Property("admin"), Property("email")]`); `index` prefixes them with the index
+  (`[2].email`, path `[Index(2), Property("email")]`).
+* A `null` map or list is treated like an empty one and succeeds with `Presence.absent()`.
+  A present `null` is validated as `null` and accepted as `Presence.presentNull()` when the
+  validator accepts `null` (`nullable()`).
+* The description of `at` is an optional object with only the focused property; the
+  description of `index` is an array whose elements are not described.
+* Neither preserves reversibility: a focus cannot reconstruct the whole container.
+* `named`, `prefixed`, `formattingWith`, `preprocess` and the other combinators work on
+  both.
