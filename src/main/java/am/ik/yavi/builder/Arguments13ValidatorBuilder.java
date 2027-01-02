@@ -1707,13 +1707,17 @@ public sealed class Arguments13ValidatorBuilder<A1, A2, A3, A4, A5, A6, A7, A8, 
 	 *
 	 * <p>
 	 * The name of the argument is {@link ConstraintMeta#name()} of {@code meta}, which is
-	 * the key that {@code fromMap} reads and the name of its violations. The type of
-	 * {@code meta} is checked against the type of the value produced by
-	 * {@code validator}: a validator whose validated value has another type does not
-	 * compile. The violations of {@code validator} are located under the name, as they
-	 * are with {@link #_object(String, ValueValidator)}. A {@code null} value is rejected
-	 * with {@code object.notNull} unless {@code optional()}, {@code nullable()} or
-	 * {@code defaultValue} is applied to the argument, or to {@code validator} itself.
+	 * the key that {@code fromMap} reads and the name of its violations. {@code meta}
+	 * must name one property: a composed path that names several properties is rejected
+	 * with {@link IllegalArgumentException}, because a schema property is a flat key of
+	 * the input map. Define the parent object with {@code _object(...)} and the property
+	 * in its validator instead. The type of {@code meta} is checked against the type of
+	 * the value produced by {@code validator}: a validator whose validated value has
+	 * another type does not compile. The violations of {@code validator} are located
+	 * under the name, as they are with {@link #_object(String, ValueValidator)}. A
+	 * {@code null} value is rejected with {@code object.notNull} unless
+	 * {@code optional()}, {@code nullable()} or {@code defaultValue} is applied to the
+	 * argument, or to {@code validator} itself.
 	 * @param <T1> type of the value validated by {@code validator}
 	 * @param <T2> type of the value produced by {@code validator}
 	 * @param meta constraint metadata of the property
@@ -1725,7 +1729,7 @@ public sealed class Arguments13ValidatorBuilder<A1, A2, A3, A4, A5, A6, A7, A8, 
 			ConstraintMeta<?, ? extends T2> meta, ValueValidator<T1, T2> validator) {
 		return new Arguments14ValidatorBuilder.Added<>(this.d1, this.d2, this.d3, this.d4, this.d5, this.d6, this.d7,
 				this.d8, this.d9, this.d10, this.d11, this.d12, this.d13,
-				ArgumentDefinition.object(meta.name(), validator));
+				ArgumentDefinition.object(ArgumentDefinition.propertyName(meta), validator));
 	}
 
 	/**
@@ -1733,10 +1737,11 @@ public sealed class Arguments13ValidatorBuilder<A1, A2, A3, A4, A5, A6, A7, A8, 
 	 * validated by the given value validator that accepts {@code null}.
 	 *
 	 * <p>
-	 * This is {@link #_property(ConstraintMeta, ValueValidator)} for a validator that is
-	 * known by its type to accept {@code null}: the returned builder offers
-	 * {@code required()} and {@code rejectingNull()}, and no modifier that would accept
-	 * {@code null} again.
+	 * {@code meta} must name one property, as
+	 * {@link #_property(ConstraintMeta, ValueValidator)} states. This is
+	 * {@link #_property(ConstraintMeta, ValueValidator)} for a validator that is known by
+	 * its type to accept {@code null}: the returned builder offers {@code required()} and
+	 * {@code rejectingNull()}, and no modifier that would accept {@code null} again.
 	 * @param <T1> type of the value validated by {@code validator}
 	 * @param <T2> type of the value produced by {@code validator}
 	 * @param meta constraint metadata of the property
@@ -1748,7 +1753,7 @@ public sealed class Arguments13ValidatorBuilder<A1, A2, A3, A4, A5, A6, A7, A8, 
 			ConstraintMeta<?, ? extends T2> meta, NullAcceptingValueValidator<T1, T2> validator) {
 		return new Arguments14ValidatorBuilder.AddedNullAccepting<>(this.d1, this.d2, this.d3, this.d4, this.d5,
 				this.d6, this.d7, this.d8, this.d9, this.d10, this.d11, this.d12, this.d13,
-				ArgumentDefinition.object(meta.name(), validator));
+				ArgumentDefinition.object(ArgumentDefinition.propertyName(meta), validator));
 	}
 
 	/**

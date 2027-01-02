@@ -5,6 +5,7 @@
 package am.ik.yavi.core;
 
 import am.ik.yavi.message.MessageFormatter;
+import am.ik.yavi.meta.ConstraintMeta;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
@@ -676,6 +677,73 @@ public interface ValueValidator<T, X extends @Nullable Object> {
 				this::description, reader -> this.readingWith(reader).andThen(validator),
 				transform -> this.preprocess(transform).andThen(validator),
 				name -> this.named(name).andThen(validator.named(name)));
+	}
+
+	/**
+	 * Returns a validator that extracts the value at the given property path from its
+	 * input and validates it with this validator.
+	 *
+	 * <p>
+	 * The value is extracted with {@link ConstraintMeta#toValue()}; a {@code null} root
+	 * or a {@code null} intermediate value is validated as {@code null}, without calling
+	 * the getter of the intermediate. The value is validated as it is: this validator
+	 * decides whether {@code null} is accepted.
+	 *
+	 * <p>
+	 * On success, the validated value is returned as it is. On failure, every violation
+	 * is located under the path: each name of {@link ConstraintMeta#names()} is prefixed
+	 * in reverse order with {@link ConstraintViolation#prefixed(String)}, so the flat
+	 * name is joined with the separator of the violation and the structured path has one
+	 * {@link PathSegment.Property} per name, followed by the path of the violation. A
+	 * validator that reports {@code street} under a path {@code [address, city]} reports
+	 * {@code address.city.street} with the path
+	 * {@code [Property("address"), Property("city"), Property("street")]}.
+	 *
+	 * <p>
+	 * The {@linkplain #description() description} is {@link ValueDescription.Unknown}
+	 * because the input type changes, and {@link #readingWith(InputReader)} throws
+	 * {@link UnsupportedOperationException}, as it does for {@link #compose(Function)}.
+	 * The other combinators, such as {@link #named(String)}, {@link #prefixed(String)},
+	 * {@link #formattingWith}, {@link #preprocess(Function)} and
+	 * {@link #andThen(ValueValidator)}, keep working through the described helpers. Any
+	 * {@link ConstraintMeta} can be given, generated or composed: <pre>{@code
+	 * StringValidator<String> postcode = Yavi._string(c -> c.notBlank().pattern("[0-9]{3}-[0-9]{4}"));
+	 * ValueValidator<User, String> validator = postcode.focus(_UserMeta.EMAIL);
+	 * }</pre>
+	 * @param <S> the type of the new input, from which the property is extracted
+	 * @param path the property path to the value that this validator validates
+	 * @return a validator that validates the property at the path
+	 * @since 0.19.0
+	 * @see #compose(Function)
+	 */
+	default <S> ValueValidator<S, X> focus(ConstraintMeta<S, ? extends @Nullable T> path) {
+		final List<String> names = List.copyOf(path.names());
+		final Function<S, ? extends @Nullable T> toValue = path.toValue();
+		return describedNamed((s, locale, constraintContext) -> {
+			final @Nullable T value = s == null ? null : toValue.apply(s);
+			final Validated<X> validated = ValueValidator.this.validate(value, locale, constraintContext);
+			return validated.isValid() ? validated : prefixedViolations(validated, names);
+		}, ValueDescription.Unknown::new, reader -> {
+			throw new UnsupportedOperationException(
+					"The input type of this validator is unknown. Use untyped(Class) to give it.");
+		}, name -> this.named(name).focus(path));
+	}
+
+	/**
+	 * Returns the given failed validation with every violation located under the given
+	 * property names, from the last name to the first.
+	 */
+	private static <X extends @Nullable Object> Validated<X> prefixedViolations(Validated<X> validated,
+			List<String> names) {
+		final List<ConstraintViolation> violations = new ArrayList<>(validated.errors().size());
+		for (ConstraintViolation violation : validated.errors()) {
+			ConstraintViolation located = violation;
+			for (int i = names.size() - 1; i >= 0; i--) {
+				located = located.prefixed(names.get(i));
+			}
+			violations.add(located);
+		}
+		return Validated.failureWith(violations);
 	}
 
 	/**

@@ -1587,14 +1587,17 @@ public sealed class ReversibleArguments3ValidatorBuilder<A1, A2, A3, R1 extends 
 	 *
 	 * <p>
 	 * The name of the argument is {@link ConstraintMeta#name()} of {@code meta}, which is
-	 * the key that {@code fromMap} reads and the name of its violations. The type of
-	 * {@code meta} is checked against the type of the value produced by
-	 * {@code validator}: a validator whose validated value has another type does not
-	 * compile. The violations of {@code validator} are located under the name, as they
-	 * are with {@link #_object(String, ReversibleValueValidator)}. A {@code null} value
-	 * is rejected with {@code object.notNull} unless {@code optional()},
-	 * {@code nullable()} or {@code defaultValue} is applied to the argument, or to
-	 * {@code validator} itself.
+	 * the key that {@code fromMap} reads and the name of its violations. {@code meta}
+	 * must name one property: a composed path that names several properties is rejected
+	 * with {@link IllegalArgumentException}, because a schema property is a flat key of
+	 * the input map. Define the parent object with {@code _object(...)} and the property
+	 * in its validator instead. The type of {@code meta} is checked against the type of
+	 * the value produced by {@code validator}: a validator whose validated value has
+	 * another type does not compile. The violations of {@code validator} are located
+	 * under the name, as they are with
+	 * {@link #_object(String, ReversibleValueValidator)}. A {@code null} value is
+	 * rejected with {@code object.notNull} unless {@code optional()}, {@code nullable()}
+	 * or {@code defaultValue} is applied to the argument, or to {@code validator} itself.
 	 * @param <T1> type of the value validated by {@code validator}
 	 * @param <T2> type of the value produced by {@code validator}
 	 * @param meta constraint metadata of the property
@@ -1605,7 +1608,7 @@ public sealed class ReversibleArguments3ValidatorBuilder<A1, A2, A3, R1 extends 
 	public <T1, T2 extends @Nullable Object> ReversibleArguments4ValidatorBuilder.Added<A1, A2, A3, T1, R1, R2, R3, T2> _property(
 			ConstraintMeta<?, ? extends T2> meta, ReversibleValueValidator<T1, T2> validator) {
 		return new ReversibleArguments4ValidatorBuilder.Added<>(this.d1, this.d2, this.d3,
-				ReversibleArgumentDefinition.object(meta.name(), validator));
+				ReversibleArgumentDefinition.object(ArgumentDefinition.propertyName(meta), validator));
 	}
 
 	/**
@@ -1613,10 +1616,12 @@ public sealed class ReversibleArguments3ValidatorBuilder<A1, A2, A3, R1 extends 
 	 * validated by the given value validator that accepts {@code null}.
 	 *
 	 * <p>
-	 * This is {@link #_property(ConstraintMeta, ReversibleValueValidator)} for a
-	 * validator that is known by its type to accept {@code null}: the returned builder
-	 * offers {@code required()} and {@code rejectingNull()}, and no modifier that would
-	 * accept {@code null} again.
+	 * {@code meta} must name one property, as
+	 * {@link #_property(ConstraintMeta, ReversibleValueValidator)} states. This is
+	 * {@link #_property(ConstraintMeta, ReversibleValueValidator)} for a validator that
+	 * is known by its type to accept {@code null}: the returned builder offers
+	 * {@code required()} and {@code rejectingNull()}, and no modifier that would accept
+	 * {@code null} again.
 	 * @param <T1> type of the value validated by {@code validator}
 	 * @param <T2> type of the value produced by {@code validator}
 	 * @param meta constraint metadata of the property
@@ -1627,7 +1632,7 @@ public sealed class ReversibleArguments3ValidatorBuilder<A1, A2, A3, R1 extends 
 	public <T1, T2 extends @Nullable Object> ReversibleArguments4ValidatorBuilder.AddedNullAccepting<A1, A2, A3, T1, R1, R2, R3, T2> _property(
 			ConstraintMeta<?, ? extends T2> meta, ReversibleValueValidator.NullAccepting<T1, T2> validator) {
 		return new ReversibleArguments4ValidatorBuilder.AddedNullAccepting<>(this.d1, this.d2, this.d3,
-				ReversibleArgumentDefinition.object(meta.name(), validator));
+				ReversibleArgumentDefinition.object(ArgumentDefinition.propertyName(meta), validator));
 	}
 
 	/**

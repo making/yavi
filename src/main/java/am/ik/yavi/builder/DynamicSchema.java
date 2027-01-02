@@ -136,7 +136,10 @@ public sealed class DynamicSchema<V extends @Nullable Object> permits DynamicSch
 	 * <p>
 	 * This is {@link #property(String, ValueValidator)} for a property named by
 	 * {@link ConstraintMeta#name()}: the type of {@code meta} is checked against the type
-	 * of the value produced by {@code validator}.
+	 * of the value produced by {@code validator}. {@code meta} must name one property; a
+	 * composed path that names several properties is rejected with
+	 * {@link IllegalArgumentException} because a schema property is a flat key of the
+	 * input map.
 	 * @param <A> type of the value validated by {@code validator}
 	 * @param meta constraint metadata of the property
 	 * @param validator value validator for the property, which knows its input type
@@ -145,7 +148,7 @@ public sealed class DynamicSchema<V extends @Nullable Object> permits DynamicSch
 	 * @since 0.19.0
 	 */
 	public <A> Added<V> property(ConstraintMeta<?, ? extends V> meta, ValueValidator<A, ? extends V> validator) {
-		return this.property(meta.name(), validator);
+		return this.property(ArgumentDefinition.propertyName(meta), validator);
 	}
 
 	/**
@@ -153,9 +156,10 @@ public sealed class DynamicSchema<V extends @Nullable Object> permits DynamicSch
 	 * value is validated by the given validator that accepts {@code null}.
 	 *
 	 * <p>
-	 * This is {@link #property(ConstraintMeta, ValueValidator)} for a validator that
-	 * accepts {@code null}, as {@link #property(String, NullAcceptingValueValidator)}
-	 * states.
+	 * {@code meta} must name one property, as
+	 * {@link #property(ConstraintMeta, ValueValidator)} states. This is
+	 * {@link #property(ConstraintMeta, ValueValidator)} for a validator that accepts
+	 * {@code null}, as {@link #property(String, NullAcceptingValueValidator)} states.
 	 * @param <A> type of the value validated by {@code validator}
 	 * @param meta constraint metadata of the property
 	 * @param validator value validator for the property, which accepts {@code null} and
@@ -166,7 +170,7 @@ public sealed class DynamicSchema<V extends @Nullable Object> permits DynamicSch
 	 */
 	public <A> AddedNullAccepting<V> property(ConstraintMeta<?, ? extends V> meta,
 			NullAcceptingValueValidator<A, ? extends V> validator) {
-		return this.property(meta.name(), validator);
+		return this.property(ArgumentDefinition.propertyName(meta), validator);
 	}
 
 	/**

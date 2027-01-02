@@ -102,7 +102,9 @@ public sealed class ReversibleDynamicSchema<V extends @Nullable Object> permits 
 	 *
 	 * <p>
 	 * The type of {@code meta} is checked against the type of the value produced by
-	 * {@code validator}.
+	 * {@code validator}. {@code meta} must name one property; a composed path that names
+	 * several properties is rejected with {@link IllegalArgumentException} because a
+	 * schema property is a flat key of the input map.
 	 * @param <A> type of the value validated by {@code validator}
 	 * @param meta constraint metadata of the property
 	 * @param validator value validator for the property, which knows its input type and
@@ -113,7 +115,7 @@ public sealed class ReversibleDynamicSchema<V extends @Nullable Object> permits 
 	 */
 	public <A> Added<V> property(ConstraintMeta<?, ? extends V> meta,
 			ReversibleValueValidator<A, ? extends V> validator) {
-		return this.property(meta.name(), validator);
+		return this.property(ArgumentDefinition.propertyName(meta), validator);
 	}
 
 	/**
@@ -123,7 +125,8 @@ public sealed class ReversibleDynamicSchema<V extends @Nullable Object> permits 
 	 *
 	 * <p>
 	 * The type of {@code meta} is checked against the type of the value produced by
-	 * {@code validator}.
+	 * {@code validator}. {@code meta} must name one property, as
+	 * {@link #property(ConstraintMeta, ReversibleValueValidator)} states.
 	 * @param <A> type of the value validated by {@code validator}
 	 * @param meta constraint metadata of the property
 	 * @param validator value validator for the property, which accepts {@code null} and
@@ -134,7 +137,7 @@ public sealed class ReversibleDynamicSchema<V extends @Nullable Object> permits 
 	 */
 	public <A> AddedNullAccepting<V> property(ConstraintMeta<?, ? extends V> meta,
 			ReversibleValueValidator.NullAccepting<A, ? extends V> validator) {
-		return this.property(meta.name(), validator);
+		return this.property(ArgumentDefinition.propertyName(meta), validator);
 	}
 
 	/**

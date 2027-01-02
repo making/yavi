@@ -19,6 +19,7 @@ import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
 import am.ik.yavi.core.ValueDescription;
+import am.ik.yavi.meta.ConstraintMeta;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -569,6 +570,27 @@ public final class PropertyView<X> {
 	}
 
 	/**
+	 * Returns a view that writes only the properties selected by the given constraint
+	 * metadata or composed property paths, and that this view writes.
+	 *
+	 * <p>
+	 * Each path is converted to the string path by joining its
+	 * {@linkplain ConstraintMeta#names() names} with {@code .} and is handled like
+	 * {@link #including(String, String...)}: for example a composed path whose names are
+	 * {@code [address, city]} is named {@code address.city}. A meta that names one
+	 * property is named by that property.
+	 * @param path the constraint metadata or composed path of a property
+	 * @param paths the constraint metadata or composed paths of the other properties
+	 * @return a narrower view
+	 * @throws IllegalArgumentException if the validator does not define a property of a
+	 * given path, or as {@link #including(String, String...)} states
+	 * @since 0.19.0
+	 */
+	public PropertyView<X> including(ConstraintMeta<?, ?> path, ConstraintMeta<?, ?>... paths) {
+		return this.including(pathOf(path), pathsOf(paths));
+	}
+
+	/**
 	 * Returns a view that writes the properties that this view writes except the given
 	 * ones.
 	 * @param name the name of a property, or the path to a property of a nested object
@@ -581,6 +603,46 @@ public final class PropertyView<X> {
 	 */
 	public PropertyView<X> excluding(String name, String... names) {
 		return this.narrowed(false, name, names);
+	}
+
+	/**
+	 * Returns a view that writes the properties that this view writes except the ones
+	 * selected by the given constraint metadata or composed property paths.
+	 *
+	 * <p>
+	 * Each path is converted to the string path by joining its
+	 * {@linkplain ConstraintMeta#names() names} with {@code .} and is handled like
+	 * {@link #excluding(String, String...)}: for example a composed path whose names are
+	 * {@code [address, city]} is named {@code address.city}. A meta that names one
+	 * property is named by that property.
+	 * @param path the constraint metadata or composed path of a property
+	 * @param paths the constraint metadata or composed paths of the other properties
+	 * @return a narrower view
+	 * @throws IllegalArgumentException if the validator does not define a property of a
+	 * given path, or as {@link #excluding(String, String...)} states
+	 * @since 0.19.0
+	 */
+	public PropertyView<X> excluding(ConstraintMeta<?, ?> path, ConstraintMeta<?, ?>... paths) {
+		return this.excluding(pathOf(path), pathsOf(paths));
+	}
+
+	/**
+	 * Returns the string path of the given meta: its names joined with {@code .}.
+	 */
+	static String pathOf(ConstraintMeta<?, ?> path) {
+		return String.join(".", Objects.requireNonNull(path, "'path' must not be null.").names());
+	}
+
+	/**
+	 * Returns the string paths of the given metas, each as
+	 * {@link #pathOf(ConstraintMeta)} states.
+	 */
+	static String[] pathsOf(ConstraintMeta<?, ?>[] paths) {
+		final String[] names = new String[paths.length];
+		for (int i = 0; i < paths.length; i++) {
+			names[i] = pathOf(Objects.requireNonNull(paths[i], "'paths' must not contain null."));
+		}
+		return names;
 	}
 
 	/**

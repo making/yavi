@@ -4,6 +4,7 @@
  */
 package am.ik.yavi.meta;
 
+import java.util.List;
 import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
@@ -32,6 +33,18 @@ public interface ConstraintMeta<T, V> {
 	 * @since 0.4.0
 	 */
 	String name();
+
+	/**
+	 * Returns the property names from the root object to the property, in order. The
+	 * default is the single property name returned by {@link #name()}. A composed path
+	 * returned by {@code andThen} of {@link ObjectConstraintMeta} returns all the names
+	 * of the properties it composes.
+	 * @return the unmodifiable property names in order
+	 * @since 0.19.0
+	 */
+	default List<String> names() {
+		return List.of(this.name());
+	}
 
 	/**
 	 * Returns a function that extracts the property value from the target.

@@ -40,7 +40,9 @@ import am.ik.yavi.core.ValueDescription;
 import am.ik.yavi.core.ViolationMessage;
 import am.ik.yavi.input.ObjectInputValidator;
 import am.ik.yavi.jsonschema.JsonSchema;
+import am.ik.yavi.meta.StringPropertyPath;
 import am.ik.yavi.meta._AddressMeta;
+import am.ik.yavi.meta._Address_CountryMeta;
 import am.ik.yavi.meta._AllTypesBeanMeta;
 import am.ik.yavi.validator.Yavi;
 import org.jspecify.annotations.Nullable;
@@ -149,6 +151,27 @@ class YaviSchemaTest {
 		assertThat(dynamic.build().validate(Map.of("stringValue", "")).errors())
 			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
 			.containsExactly(tuple("stringValue", "charSequence.notBlank"));
+
+		// a schema property is a flat key: a composed path cannot be read as a nested key
+		final StringPropertyPath<am.ik.yavi.meta.Address> composed = _AddressMeta.COUNTRY
+			.andThen(_Address_CountryMeta.NAME);
+		assertThatThrownBy(() -> Yavi.schema()._property(composed, Yavi._string(c -> c.notBlank())))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("The property 'country.name' is a composed path. A schema property is a flat key of the "
+					+ "input map: define the parent object with _object(...) and the property in its validator.");
+		assertThatThrownBy(() -> Yavi.reversibleSchema()._property(composed, Yavi._string(c -> c.notBlank())))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageStartingWith("The property 'country.name' is a composed path.");
+		assertThatThrownBy(() -> Yavi.arguments()._string("x")._property(composed, Yavi._string(c -> c.notBlank())))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageStartingWith("The property 'country.name' is a composed path.");
+		assertThatThrownBy(() -> Yavi.dynamicSchema().property(composed, Yavi._string(c -> c.notBlank())))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageStartingWith("The property 'country.name' is a composed path.");
+		assertThatThrownBy(() -> Yavi.reversibleDynamicSchema()
+			.property(composed, am.ik.yavi.core.ReversibleValueValidator.of(Yavi._string(c -> c.notBlank()), s -> s)))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageStartingWith("The property 'country.name' is a composed path.");
 	}
 
 	@Test

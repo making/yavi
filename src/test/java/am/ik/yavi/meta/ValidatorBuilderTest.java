@@ -15,6 +15,7 @@ import am.ik.yavi.core.ConstraintContext;
 import am.ik.yavi.core.ConstraintGroup;
 import am.ik.yavi.core.ConstraintViolations;
 import am.ik.yavi.core.ConstraintViolationsException;
+import am.ik.yavi.core.PathSegment;
 import am.ik.yavi.core.Validator;
 import am.ik.yavi.core.ValueValidator;
 import org.junit.jupiter.api.Test;
@@ -279,6 +280,120 @@ public class ValidatorBuilderTest {
 			.isEqualTo("The size of \"street\" must be greater than or equal to 2. The given size is 0");
 		assertThat(violations.get(2).message())
 			.isEqualTo("The size of \"phoneNumber.value\" must be greater than or equal to 8. The given size is 0");
+	}
+
+	@Test
+	@SuppressWarnings("NullAway")
+	void composedPropertyPath() {
+		final StringPropertyPath<Address> countryName = _AddressMeta.COUNTRY.andThen(_Address_CountryMeta.NAME);
+		assertThat(countryName.name()).isEqualTo("country.name");
+		assertThat(countryName.names()).containsExactly("country", "name");
+		assertThat(
+				countryName.toValue().apply(new Address(new Address.Country("Japan"), "", new Address.PhoneNumber(""))))
+			.isEqualTo("Japan");
+		// an object path composes further
+		final StringPropertyPath<Company> companyCountryName = _CompanyMeta.ADDRESS.andThen(_AddressMeta.COUNTRY)
+			.andThen(_Address_CountryMeta.NAME);
+		assertThat(companyCountryName.name()).isEqualTo("address.country.name");
+		assertThat(companyCountryName.names()).containsExactly("address", "country", "name");
+		assertThat(companyCountryName.toValue()
+			.apply(new Company(new Address(new Address.Country("Japan"), "", new Address.PhoneNumber("")))))
+			.isEqualTo("Japan");
+		final Address noCountry = new Address(null, "", new Address.PhoneNumber(""));
+		assertThat(countryName.toValue().apply(noCountry)).isNull();
+		assertThat(countryNameOf(null)).isNull();
+
+		// a single-property meta keeps its name and path
+		assertThat(_AddressMeta.STREET.names()).containsExactly("street");
+		final ConstraintViolations single = ValidatorBuilder.<Address>of()
+			.constraint(_AddressMeta.STREET, c -> c.greaterThanOrEqual(2))
+			.build()
+			.validate(new Address(new Address.Country("Japan"), "", new Address.PhoneNumber("")));
+		assertThat(single).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("street");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("street"));
+		});
+
+		// a constraint on a composed path reports the composed flat name and path
+		final Validator<Address> validator = ValidatorBuilder.<Address>of()
+			.constraint(countryName, c -> c.greaterThanOrEqual(2))
+			.build();
+		final ConstraintViolations violations = validator
+			.validate(new Address(new Address.Country(""), "", new Address.PhoneNumber("")));
+		assertThat(violations).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("country.name");
+			assertThat(violation.message())
+				.isEqualTo("The size of \"country.name\" must be greater than or equal to 2. The given size is 0");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("country"),
+					new PathSegment.Property("name"));
+			assertThat(violation.pointer()).isEqualTo("/country/name");
+		});
+		// the message key separator joins the flat name, not the structured path
+		final ConstraintViolations separated = new ValidatorBuilder<Address>("_")
+			.constraint(countryName, c -> c.greaterThanOrEqual(2))
+			.build()
+			.validate(new Address(new Address.Country(""), "", new Address.PhoneNumber("")));
+		assertThat(separated).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("country_name");
+			assertThat(violation.message())
+				.isEqualTo("The size of \"country_name\" must be greater than or equal to 2. The given size is 0");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("country"),
+					new PathSegment.Property("name"));
+		});
+		// a null intermediate value is validated as null: valid unless a constraint
+		// rejects
+		// null, and notNull reports the composed name
+		assertThat(validator.validate(noCountry).isValid()).isTrue();
+		final ConstraintViolations notNull = ValidatorBuilder.<Address>of()
+			.constraint(countryName, c -> c.notNull())
+			.build()
+			.validate(noCountry);
+		assertThat(notNull).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("country.name");
+			assertThat(violation.message()).isEqualTo("\"country.name\" must not be null");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("country"),
+					new PathSegment.Property("name"));
+		});
+
+		// a nested validator on a composed path prefixes the nested violations with it
+		final Validator<Address.Country> countryValidator = ValidatorBuilder.<Address.Country>of()
+			.constraint(_Address_CountryMeta.NAME, c -> c.notNull().greaterThanOrEqual(2))
+			.build();
+		final Validator<Company> nested = ValidatorBuilder.<Company>of()
+			.nest(_CompanyMeta.ADDRESS.andThen(_AddressMeta.COUNTRY), countryValidator)
+			.build();
+		final ConstraintViolations nestedViolations = nested
+			.validate(new Company(new Address(new Address.Country(""), "", new Address.PhoneNumber(""))));
+		assertThat(nestedViolations).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("address.country.name");
+			assertThat(violation.message()).isEqualTo(
+					"The size of \"address.country.name\" must be greater than or equal to 2. The given size is 0");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("address"),
+					new PathSegment.Property("country"), new PathSegment.Property("name"));
+			assertThat(violation.pointer()).isEqualTo("/address/country/name");
+		});
+		assertThat(nested.validate(new Company(noCountry))).singleElement().satisfies(violation -> {
+			assertThat(violation.name()).isEqualTo("address.country");
+			assertThat(violation.messageKey()).isEqualTo("object.notNull");
+			assertThat(violation.path()).containsExactly(new PathSegment.Property("address"),
+					new PathSegment.Property("country"));
+		});
+		// nestIfPresent skips a null intermediate and uses the separator of the builder
+		final Validator<Company> nestedIfPresent = new ValidatorBuilder<Company>("_")
+			.nestIfPresent(_CompanyMeta.ADDRESS.andThen(_AddressMeta.COUNTRY),
+					b -> b.constraint(_Address_CountryMeta.NAME, c -> c.greaterThanOrEqual(2)))
+			.build();
+		assertThat(nestedIfPresent.validate(new Company(noCountry)).isValid()).isTrue();
+		final ConstraintViolations nestedSeparated = nestedIfPresent
+			.validate(new Company(new Address(new Address.Country(""), "", new Address.PhoneNumber(""))));
+		assertThat(nestedSeparated).singleElement()
+			.extracting(violation -> violation.name())
+			.isEqualTo("address_country_name");
+	}
+
+	@SuppressWarnings("NullAway")
+	private static @Nullable String countryNameOf(@Nullable Address address) {
+		return _AddressMeta.COUNTRY.andThen(_Address_CountryMeta.NAME).toValue().apply(address);
 	}
 
 	@Test

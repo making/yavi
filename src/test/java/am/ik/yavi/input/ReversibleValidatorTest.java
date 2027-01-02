@@ -28,7 +28,12 @@ import am.ik.yavi.core.ValueDescription;
 import am.ik.yavi.core.ValueValidator;
 import am.ik.yavi.core.ViolationMessage;
 import am.ik.yavi.jsonschema.JsonSchema;
+import am.ik.yavi.meta.StringConstraintMeta;
+import am.ik.yavi.meta._AddressMeta;
+import am.ik.yavi.meta._Address_CountryMeta;
+import am.ik.yavi.meta._Address_PhoneNumberMeta;
 import am.ik.yavi.meta._AllTypesBeanMeta;
+import am.ik.yavi.meta._CompanyMeta;
 import am.ik.yavi.validator.Yavi;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -177,6 +182,32 @@ class ReversibleValidatorTest {
 			.extracting(ConstraintViolation::name, ConstraintViolation::messageKey)
 			.containsExactly(tuple("stringValue", "charSequence.notBlank"),
 					tuple("integerValue", "numeric.greaterThanOrEqual"));
+
+		// a typed path narrows a view like the string path it names
+		final ObjectInputValidator.Reversible<am.ik.yavi.meta.Address> metaAddressValidator = Yavi.reversibleSchema()
+			._object("country",
+					Yavi.reversibleSchema()
+						._property(_Address_CountryMeta.NAME, Yavi._string(c -> c.notBlank()))
+						.fromMapReversible(am.ik.yavi.meta.Address.Country::new, am.ik.yavi.meta.Address.Country::name))
+			._property(_AddressMeta.STREET, Yavi._string(c -> c.notBlank()))
+			._object("phoneNumber",
+					Yavi.reversibleSchema()
+						._property(_Address_PhoneNumberMeta.VALUE, Yavi._string(c -> c.notBlank()))
+						.fromMapReversible(am.ik.yavi.meta.Address.PhoneNumber::new,
+								am.ik.yavi.meta.Address.PhoneNumber::value))
+			.fromMapReversible(am.ik.yavi.meta.Address::new, am.ik.yavi.meta.Address::country,
+					am.ik.yavi.meta.Address::street, am.ik.yavi.meta.Address::phoneNumber);
+		final am.ik.yavi.meta.Address metaAddress = new am.ik.yavi.meta.Address(
+				new am.ik.yavi.meta.Address.Country("Japan"), "1-1",
+				new am.ik.yavi.meta.Address.PhoneNumber("0123456789"));
+		assertThat(metaAddressValidator.including(_AddressMeta.COUNTRY.andThen(_Address_CountryMeta.NAME))
+			.toMap(metaAddress)).containsExactly(entry("country", Map.of("name", "Japan")));
+		assertThat(metaAddressValidator.excluding(_AddressMeta.STREET).toMap(metaAddress)).containsExactly(
+				entry("country", Map.of("name", "Japan")), entry("phoneNumber", Map.of("value", "0123456789")));
+		assertThatThrownBy(() -> metaAddressValidator.including(_CompanyMeta.ADDRESS.andThen(_AddressMeta.STREET)))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("The property 'address.street' is not defined by the validator. "
+					+ "The properties are [country, street, phoneNumber].");
 	}
 
 	@Test
@@ -432,6 +463,23 @@ class ReversibleValidatorTest {
 			.containsExactly(entry("title", "a"), entry("others", List.of(mapOf("side", 2.0, "type", "square"))));
 		assertThat(drawingValidator.excluding("radius", "others").toMap(drawing)).containsExactly(entry("title", "a"),
 				entry("type", "circle"));
+		// a typed path narrows a view of a union like the string path it names
+		final StringConstraintMeta<Object> radiusMeta = new StringConstraintMeta<Object>() {
+
+			@Override
+			public String name() {
+				return "radius";
+			}
+
+			@Override
+			public Function<Object, @Nullable String> toValue() {
+				return value -> null;
+			}
+		};
+		assertThat(shapeValidator.including(radiusMeta).toMap(new Circle(1.5))).containsExactly(entry("type", "circle"),
+				entry("radius", 1.5));
+		assertThat(shapeValidator.excluding(radiusMeta).toMap(new Circle(1.5)))
+			.containsExactly(entry("type", "circle"));
 		// the discriminator is renamed as a property, and the properties of two
 		// alternatives are written under one key
 		final PropertyView<Shape> sized = shapeValidator.renaming("type", "kind")

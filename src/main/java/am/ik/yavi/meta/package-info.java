@@ -14,6 +14,13 @@
  * {@link am.ik.yavi.builder.ValidatorBuilder} instead of string literals.
  *
  * <p>
+ * An {@link am.ik.yavi.meta.ObjectConstraintMeta} composes with another meta into a
+ * {@link am.ik.yavi.meta.PropertyPath}, a read-only path that is accepted wherever the
+ * matching meta interface is accepted, and given to
+ * {@link am.ik.yavi.core.ValueValidator#focus(am.ik.yavi.meta.ConstraintMeta)} and to the
+ * property views.
+ *
+ * <p>
  * The annotations have {@link java.lang.annotation.RetentionPolicy#SOURCE} retention, so
  * they are not present at runtime.
  *
